@@ -90,7 +90,7 @@ npm run dev
 ## Qualidade
 
 ```bash
-npm test       # testes unitários (Vitest)
+npm test       # testes unitários (Vitest) — 170 passando em 07/12/2026
 npm run lint   # ESLint (next/core-web-vitals)
 npx tsc --noEmit   # tipos
 ```
@@ -101,7 +101,7 @@ código — são os que doem se quebrarem:
 | teste | o que impede |
 | --- | --- |
 | `tests/dto.test.ts` | `precoInterno` vazar numa resposta pública |
-| `tests/painel-mis-guard.test.ts` | uma rota nova do painel nascer sem checagem de sessão |
+| `tests/admin-guard.test.ts` | uma rota nova do painel nascer sem checagem de sessão |
 
 ## Segurança
 
@@ -145,6 +145,17 @@ pela Vercel, então o limite de 4,5 MB de body não se aplica (essencial para
 vídeos de até 50 MB). Sem Supabase configurado (dev), cai automaticamente
 no upload via servidor para `public/uploads`.
 
+## Situação atual
+
+No ar em <https://www.marceloimoveissorocaba.com.br> desde 13/09/2026,
+com os 7 imóveis reais ativos. **O que falta para o lançamento oficial
+(plataformas, pagamentos, legal e conteúdo) está em
+[INFORMACOES-PENDENTES.md](INFORMACOES-PENDENTES.md)**; os custos de
+cada plataforma, em [CUSTOS-PLATAFORMAS.txt](CUSTOS-PLATAFORMAS.txt).
+
+> Em 07/12/2026 as fotos estavam fora do ar (projeto da Supabase
+> pausado) e o endereço sem `www` sem certificado. Ver L.1 e L.2.
+
 ## Deploy na Vercel
 
 1. Suba o repositório para o GitHub e importe na [Vercel](https://vercel.com)
@@ -165,7 +176,8 @@ app/
   page.tsx                 # Home — hero + destaques
   imoveis/                 # Catálogo com filtros (tipo/transação/cidade)
   imoveis/[slug]/          # Detalhe com galeria + CTA WhatsApp
-  admin/                   # Painel protegido (login, dashboard, CRUD)
+  painel-mis/              # Painel protegido (login, dashboard, CRUD)
+  privacidade/             # Política de privacidade (LGPD)
   api/
     properties/            # PÚBLICA — só ATIVOS, via DTO (sem preço interno)
     admin/                 # CRUD + auth (middleware E guarda no handler)

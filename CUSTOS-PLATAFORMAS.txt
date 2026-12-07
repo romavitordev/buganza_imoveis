@@ -1,7 +1,29 @@
 ===============================================================
 QUANDO O SITE COMECA A CUSTAR DINHEIRO
 Marcelo Imoveis Sorocaba - levantado em 14/09/2026
+Revisado em 07/12/2026 (ver "ATUALIZACAO" logo abaixo)
 ===============================================================
+
+
+---------------------------------------------------------------
+ATUALIZACAO DE 07/12/2026 - O RISCO DA SUPABASE ACONTECEU
+---------------------------------------------------------------
+
+O "risco que nao e de limite", descrito no fim deste arquivo,
+se confirmou: o endereco do projeto da Supabase saiu do DNS e
+NENHUMA FOTO DO SITE CARREGA. O resto do site continua no ar.
+
+Consequencias para este arquivo:
+
+  - Supabase Pro (US$ 25/mes, ~R$ 140) deixa de ser "quando o
+    movimento chegar" e passa a ser AGORA. Projeto pago nao e
+    pausado.
+  - O custo para lancar direito passa a ser ~R$ 250/mes desde o
+    primeiro dia (Vercel Pro + Supabase Pro), mais o dominio.
+  - O vencimento do dominio e 29/07/2027 (consulta RDAP no
+    Registro.br), nao setembro/2027 como estava escrito.
+
+Passo a passo para restaurar: INFORMACOES-PENDENTES.md, item L.1.
 
 Este arquivo responde uma pergunta so: a partir de quando cada
 plataforma que mantem o site no ar deixa de ser gratuita.
@@ -19,10 +41,11 @@ RESUMO EM TRES LINHAS
 ---------------------------------------------------------------
 
 1. Vercel: R$ 110/mes AGORA. Nao e questao de uso, e de regra.
-2. Neon: provavelmente a primeira a apertar por uso. Cobra por
+2. Supabase: ~R$ 140/mes AGORA. O plano gratis pausou o projeto e
+   derrubou as fotos (ver ATUALIZACAO acima). Pelo uso, so
+   apertaria a umas 40 visitas por dia.
+3. Neon: provavelmente a primeira a apertar por uso. Cobra por
    consumo, sem mensalidade minima.
-3. Supabase: ~R$ 140/mes quando o movimento chegar a umas 40
-   visitas por dia.
 
 
 ---------------------------------------------------------------
@@ -91,10 +114,10 @@ Fonte: neon.com/pricing
 
 
 ---------------------------------------------------------------
-3. SUPABASE - fotos - ~40 VISITAS/DIA
+3. SUPABASE - fotos - PAGAR AGORA (antes: ~40 VISITAS/DIA)
 ---------------------------------------------------------------
 
-Plano hoje : Free
+Plano hoje : Free - projeto FORA DO AR desde antes de 07/12/2026
 Consumo    : 31,7 MB em 100 arquivos (3,1% do limite de 1 GB)
              media de 324 KB por foto
 Proximo    : Pro - US$ 25/mes (~R$ 140)
@@ -136,7 +159,7 @@ Nenhuma das duas e preocupacao previsivel.
 5. REGISTRO.BR - dominio
 ---------------------------------------------------------------
 
-R$ 40 por ano, ja recorrente. Proxima renovacao: setembro/2027.
+R$ 40 por ano, ja recorrente. Vencimento: 29/07/2027.
 
 ATENCAO: dominio .com.br nao renovado e liberado para qualquer
 um registrar. Vale deixar o pagamento em debito automatico ou um
@@ -183,16 +206,20 @@ atividade. Vale observar nas primeiras semanas. Se acontecer, o
 plano Pro resolve (ele impede o pausamento), e a correcao passa a
 ser urgente, nao planejada.
 
+>> ACONTECEU. Em 07/12/2026 o endereco do projeto nao existia
+>> mais no DNS e as fotos estavam quebradas. Requisicao de storage
+>> NAO conta como atividade.
+
 
 ---------------------------------------------------------------
 CUSTO TOTAL, POR ETAPA
 ---------------------------------------------------------------
 
-Hoje                    R$ 110/mes   (Vercel Pro)
-+ quando o Neon apertar por uso, sem mensalidade minima
-+ a ~40 visitas/dia     R$ 140/mes   (Supabase Pro)
+Para lancar            R$ 110/mes   (Vercel Pro)
+                      + R$ 140/mes   (Supabase Pro - ver ATUALIZACAO)
                         --------------------------------
-Cenario com movimento   ~R$ 250/mes  + R$ 40/ano do dominio
+                        ~R$ 250/mes  + R$ 40/ano do dominio
++ quando o Neon apertar por uso, sem mensalidade minima
 
 Para efeito de comparacao: um unico anuncio em portal
 imobiliario costuma custar mais que isso sozinho, e nao deixa
