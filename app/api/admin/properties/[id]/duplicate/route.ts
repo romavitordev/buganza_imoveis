@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 interface Params {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 /**
@@ -16,9 +16,10 @@ interface Params {
  * A cópia nasce PAUSADA, sem destaque, sem fotos e sem vídeo — o corretor
  * ajusta o que muda e publica quando estiver pronta.
  */
-export async function POST(_request: Request, { params }: Params) {
+export async function POST(_request: Request, { params: rotaParams }: Params) {
   const barrado = await barrarSemSessao();
   if (barrado) return barrado;
+  const params = await rotaParams;
 
   const original = await prisma.property.findUnique({
     where: { id: params.id },

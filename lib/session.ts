@@ -68,7 +68,7 @@ export function sessionCookieOptions() {
 
 /** Lê e valida a sessão atual a partir dos cookies (server-side). */
 export async function getCurrentSession(): Promise<SessionPayload | null> {
-  const token = cookies().get(SESSION_COOKIE)?.value;
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   return verifySessionToken(token);
 }

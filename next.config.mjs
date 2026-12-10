@@ -35,9 +35,11 @@ const csp = [
 
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
-  // Clickjacking: frame-ancestors (acima) é o moderno; X-Frame-Options
-  // cobre navegadores antigos
-  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  // Clickjacking: frame-ancestors 'none' (acima) é o moderno;
+  // X-Frame-Options cobre navegadores antigos. DENY, e não SAMEORIGIN,
+  // para os dois dizerem a mesma coisa: o site não é embutido em lugar
+  // nenhum, nem nele mesmo.
+  { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // Desliga APIs sensíveis que o site não usa

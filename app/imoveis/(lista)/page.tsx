@@ -75,10 +75,11 @@ function urlDaPagina(filtros: FiltrosCatalogo, pagina: number): string {
 }
 
 export default async function ImoveisPage({
-  searchParams,
+  searchParams: filtrosDaUrl,
 }: {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }) {
+  const searchParams = await filtrosDaUrl;
   const tipo = (Object.values(TipoImovel) as string[]).includes(
     searchParams.tipo ?? ""
   )

@@ -16,11 +16,12 @@ export const metadata = {
 };
 
 export default async function EditarImovelPage({
-  params,
+  params: rotaParams,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
   await exigirSessao(); // defense in depth além do middleware
+  const params = await rotaParams;
   const p = await prisma.property.findUnique({
     where: { id: params.id },
     include: { fotos: { orderBy: { ordem: "asc" } } },

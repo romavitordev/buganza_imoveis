@@ -24,7 +24,7 @@ export const dynamic = "force-dynamic";
 
 
 interface Params {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 /**
@@ -37,9 +37,10 @@ interface Params {
  * Sem Supabase configurado (dev), o POST responde { fallback: true } e o
  * cliente usa as rotas multipart de sempre (que gravam em public/uploads).
  */
-export async function POST(request: Request, { params }: Params) {
+export async function POST(request: Request, { params: rotaParams }: Params) {
   const barrado = await barrarSemSessao();
   if (barrado) return barrado;
+  const params = await rotaParams;
 
   const property = await prisma.property.findUnique({
     where: { id: params.id },
@@ -136,9 +137,10 @@ export async function POST(request: Request, { params }: Params) {
 }
 
 /** PUT — confirma upload(s) direto(s) e registra no banco. */
-export async function PUT(request: Request, { params }: Params) {
+export async function PUT(request: Request, { params: rotaParams }: Params) {
   const barrado = await barrarSemSessao();
   if (barrado) return barrado;
+  const params = await rotaParams;
 
   const property = await prisma.property.findUnique({
     where: { id: params.id },

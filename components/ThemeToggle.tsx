@@ -32,7 +32,7 @@ const DURACAO_MS = 1200;
  * cores e o nascer/pôr do corpo celeste da cena do hero.
  */
 export default function ThemeToggle() {
-  const timerRef = useRef<number>();
+  const timerRef = useRef<number | undefined>(undefined);
 
   // Se o componente sair da tela no meio da troca, o atributo ficaria
   // grudado no <html> e toda a página seguiria com transição de cor.

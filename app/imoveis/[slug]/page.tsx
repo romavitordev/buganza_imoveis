@@ -50,7 +50,7 @@ export async function generateStaticParams() {
 }
 
 interface PageProps {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 /**
@@ -110,10 +110,11 @@ async function redirecionarSeForCodigo(valor: string) {
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
   // notFound() AQUI (antes do streaming do loading.tsx) garante status 404
   // de verdade para slugs inexistentes — sem soft-404 para o Google.
-  await redirecionarSeForCodigo(params.slug);
-  const imovel = await buscarImovelAtivo(params.slug);
+  await redirecionarSeForCodigo(slug);
+  const imovel = await buscarImovelAtivo(slug);
   if (!imovel) notFound();
 
   const capa = capaDoImovel(imovel);
@@ -135,8 +136,9 @@ export async function generateMetadata({
 }
 
 export default async function ImovelPage({ params }: PageProps) {
-  await redirecionarSeForCodigo(params.slug);
-  const imovel = await buscarImovelAtivo(params.slug);
+  const { slug } = await params;
+  await redirecionarSeForCodigo(slug);
+  const imovel = await buscarImovelAtivo(slug);
   if (!imovel) notFound();
 
   // Imóveis parecidos: puxa candidatos ATIVOS da mesma cidade e ranqueia
