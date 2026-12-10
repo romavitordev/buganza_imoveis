@@ -95,13 +95,19 @@ npm run lint   # ESLint (next/core-web-vitals)
 npx tsc --noEmit   # tipos
 ```
 
+Os três rodam sozinhos a cada push e pull request, junto com o
+`next build` (`.github/workflows/ci.yml`). Também há, em
+`.github/workflows/`, o **backup semanal cifrado** do banco e a
+**retenção mensal** da LGPD — os dois só rodam depois que os segredos
+descritos no topo de cada arquivo forem cadastrados no GitHub.
+
 Dois testes existem para travar regra de negócio, não comportamento de
 código — são os que doem se quebrarem:
 
 | teste | o que impede |
 | --- | --- |
 | `tests/dto.test.ts` | `precoInterno` vazar numa resposta pública |
-| `tests/painel-mis-guard.test.ts` | uma rota nova do painel nascer sem checagem de sessão |
+| `tests/admin-guard.test.ts` | uma rota nova do painel nascer sem checagem de sessão |
 
 ## Segurança
 

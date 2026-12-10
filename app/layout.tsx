@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { siteUrl } from "@/lib/site-url";
-import ChatWidget from "@/components/ChatWidget";
+import ChatSobDemanda from "@/components/ChatSobDemanda";
 import Medicao from "@/components/Medicao";
 import "./globals.css";
 import { MARCA, urlFacebook, urlInstagram } from "@/lib/marca";
 
+// Sem a lista de pesos: a Inter é variável, e assim vem UM arquivo
+// que cobre do 300 ao 600, em vez de quatro arquivos separados
 const inter = Inter({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
   display: "swap",
 });
 
@@ -109,7 +110,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(negocioJsonLd) }}
         />
         {children}
-        <ChatWidget />
+        <ChatSobDemanda />
         <Medicao />
       </body>
     </html>

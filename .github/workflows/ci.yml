@@ -1,0 +1,43 @@
+# Verificação a cada push e pull request: lint, tipos, testes e build.
+#
+# Sem banco de verdade de propósito: as páginas já tratam banco fora do
+# ar (catálogo vazio, sitemap só com as fixas), e é isso que o build
+# exercita aqui. As variáveis abaixo são de mentira e servem só para o
+# código que exige que elas existam.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+      DIRECT_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+      AUTH_SECRET: somente-para-o-ci-nao-use-em-lugar-nenhum-0000
+      WHATSAPP_NUMBER: "5500000000000"
+      NEXT_PUBLIC_SITE_URL: https://exemplo.invalid
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      # O postinstall roda o `prisma generate`
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run build
