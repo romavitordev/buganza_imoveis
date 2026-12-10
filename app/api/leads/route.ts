@@ -14,7 +14,8 @@ export const dynamic = "force-dynamic";
  * validação estrita dos campos.
  *
  * LGPD: só grava o que o visitante digitou, com consentimento explícito
- * no formulário, para a finalidade única de retornar o contato.
+ * (caixa marcada no formulário, conferida abaixo), para a finalidade
+ * única de retornar o contato.
  */
 
 export async function POST(request: Request) {
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { nome, whatsapp, mensagem, slug, origem, site, eventId } =
+  const { nome, whatsapp, mensagem, slug, origem, site, eventId, consentimento } =
     typeof body === "object" && body !== null
       ? (body as Record<string, unknown>)
       : {};
@@ -49,6 +50,14 @@ export async function POST(request: Request) {
   // com resposta de sucesso (não damos a dica)
   if (typeof site === "string" && site.trim() !== "") {
     return NextResponse.json({ ok: true });
+  }
+
+  // Consentimento explícito: a caixa do formulário precisa vir marcada
+  if (consentimento !== true) {
+    return NextResponse.json(
+      { erro: "Marque a autorização para podermos retornar o contato." },
+      { status: 400 }
+    );
   }
 
   const nomeLimpo = typeof nome === "string" ? nome.trim().slice(0, 80) : "";

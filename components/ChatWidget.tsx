@@ -936,6 +936,7 @@ function ContatoForm({
   const [nome, setNome] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [site, setSite] = useState(""); // honeypot
+  const [autorizou, setAutorizou] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -957,6 +958,7 @@ function ContatoForm({
           mensagem: `Contato pelo chat do site (${MARCA.assistente}).`,
           slug,
           site,
+          consentimento: autorizou,
           // "chat · google / cpc / casas-campolim": aparece no painel e
           // no e-mail de aviso, para saber qual anúncio trouxe o contato
           origem: atribuicao ? `chat · ${atribuicao}` : "chat",
@@ -1014,6 +1016,30 @@ function ContatoForm({
         aria-hidden="true"
         className="absolute -left-[9999px] h-0 w-0 opacity-0"
       />
+      {/*
+        CONSENTIMENTO EXPLÍCITO (LGPD, art. 8º).
+        Antes era "Ao enviar, você concorda…": aceite implícito, que a
+        ANPD não trata como manifestação inequívoca. Agora é uma caixa
+        que a pessoa marca, desmarcada por padrão, e o servidor recusa o
+        contato sem ela (/api/leads).
+      */}
+      <label className="flex cursor-pointer items-start gap-2 text-[12px] leading-snug text-secundario">
+        <input
+          type="checkbox"
+          required
+          checked={autorizou}
+          onChange={(e) => setAutorizou(e.target.checked)}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-black"
+        />
+        <span>
+          Autorizo a {MARCA.nomeCurto} a me chamar no WhatsApp sobre imóveis,
+          conforme a{" "}
+          <a href="/privacidade" className="underline underline-offset-2">
+            política de privacidade
+          </a>
+          .
+        </span>
+      </label>
       {erro && (
         <p role="alert" className="text-[12px] font-medium text-black">
           {erro}
@@ -1031,13 +1057,6 @@ function ContatoForm({
         )}
         {enviando ? "Enviando…" : "Enviar contato"}
       </button>
-      <p className="text-[12px] md:text-[10px] leading-relaxed text-secundario">
-        Ao enviar, você concorda com nossa{" "}
-        <a href="/privacidade" className="underline underline-offset-2">
-          política de privacidade
-        </a>
-        .
-      </p>
     </form>
   );
 }

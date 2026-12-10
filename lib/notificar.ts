@@ -81,19 +81,47 @@ function corpoHtml(lead: LeadParaNotificar): string {
   );
 }
 
-/**
- * Envia o aviso de lead novo. Nunca lança: qualquer erro vira log.
- * Retorna true se o e-mail foi aceito pelo Resend.
- */
-export async function notificarLeadNovo(
+export interface ResultadoEnvio {
+  ok: boolean;
+  /** Explicação em português, para mostrar no painel. */
+  motivo: string;
+  /** Remetente usado — o teste do painel mostra qual foi. */
+  remetente: string;
+}
+
+function remetente(): string {
+  return process.env.LEAD_NOTIFY_FROM ?? `${MARCA.nome} <onboarding@resend.dev>`;
+}
+
+/** Traduz a resposta do Resend no que fazer a respeito. */
+function explicarFalha(status: number, corpo: string): string {
+  if (status === 401 || (status === 400 && /api key/i.test(corpo))) {
+    return "A RESEND_API_KEY na Vercel é inválida ou foi apagada. Gere outra em resend.com → API Keys.";
+  }
+  if (status === 403 && /domain|verify|testing emails/i.test(corpo)) {
+    return (
+      "O Resend recusou o remetente. Sem domínio verificado, ele só entrega ao e-mail dono da conta do Resend. " +
+      "Verifique o domínio em resend.com → Domains (registros no Registro.br) e preencha LEAD_NOTIFY_FROM na Vercel."
+    );
+  }
+  if (status === 422) return `O Resend recusou o e-mail (dados inválidos): ${corpo.slice(0, 200)}`;
+  if (status === 429) return "Limite do plano do Resend atingido. Tente de novo mais tarde.";
+  return `O Resend respondeu ${status}: ${corpo.slice(0, 200)}`;
+}
+
+/** Envia o aviso e devolve o diagnóstico. Nunca lança. */
+export async function enviarAvisoDeLead(
   lead: LeadParaNotificar
-): Promise<boolean> {
+): Promise<ResultadoEnvio> {
   const apiKey = process.env.RESEND_API_KEY;
   const para = process.env.LEAD_NOTIFY_EMAIL;
+  const de = remetente();
   if (!apiKey || !para) {
-    // Desligado por configuração — comportamento esperado em dev.
-    console.info("[notificar] RESEND_API_KEY/LEAD_NOTIFY_EMAIL ausentes; aviso de lead não enviado.");
-    return false;
+    return {
+      ok: false,
+      remetente: de,
+      motivo: "RESEND_API_KEY ou LEAD_NOTIFY_EMAIL não estão configuradas na Vercel: o aviso está desligado.",
+    };
   }
 
   const assunto = lead.imovel
@@ -108,9 +136,7 @@ export async function notificarLeadNovo(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from:
-          process.env.LEAD_NOTIFY_FROM ??
-          `${MARCA.nome} <onboarding@resend.dev>`,
+        from: de,
         to: [para],
         subject: assunto,
         html: corpoHtml(lead),
@@ -119,12 +145,25 @@ export async function notificarLeadNovo(
       signal: AbortSignal.timeout(5000),
     });
     if (!resposta.ok) {
-      console.error("[notificar] Resend respondeu", resposta.status, await resposta.text());
-      return false;
+      const corpo = await resposta.text();
+      console.error("[notificar] Resend respondeu", resposta.status, corpo);
+      return { ok: false, remetente: de, motivo: explicarFalha(resposta.status, corpo) };
     }
-    return true;
+    return { ok: true, remetente: de, motivo: `Enviado para ${para}.` };
   } catch (e) {
     console.error("[notificar] falha ao enviar aviso de lead:", e);
-    return false;
+    return { ok: false, remetente: de, motivo: "Não deu para falar com o Resend (rede ou tempo esgotado)." };
   }
+}
+
+/**
+ * Envia o aviso de lead novo. Nunca lança: qualquer erro vira log.
+ * Retorna true se o e-mail foi aceito pelo Resend.
+ */
+export async function notificarLeadNovo(
+  lead: LeadParaNotificar
+): Promise<boolean> {
+  const resultado = await enviarAvisoDeLead(lead);
+  if (!resultado.ok) console.info("[notificar]", resultado.motivo);
+  return resultado.ok;
 }

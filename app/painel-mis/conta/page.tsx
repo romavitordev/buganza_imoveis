@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { exigirSessao } from "@/lib/session";
 import PasswordForm from "@/components/admin/PasswordForm";
 import TwoFactorCard from "@/components/admin/TwoFactorCard";
+import TesteEmailCard from "@/components/admin/TesteEmailCard";
 import { MARCA } from "@/lib/marca";
 
 export const dynamic = "force-dynamic";
@@ -52,10 +53,11 @@ export default async function ContaPage() {
       </section>
 
       <section
+        id="duas-etapas"
         aria-labelledby="totp-titulo"
         className="rounded-2xl border border-black/10 p-5 md:p-6"
       >
-        <h2 id="totp-titulo" className="mb-1 text-lg tracking-tight">
+        <h2 id="totp-titulo" className="mb-1 scroll-mt-6 text-lg tracking-tight">
           Verificação em duas etapas (2FA)
         </h2>
         <p className="mb-5 text-[12px] text-secundario">
@@ -63,6 +65,21 @@ export default async function ContaPage() {
           de 6 dígitos do seu celular. Recomendado antes de ir pro ar.
         </p>
         <TwoFactorCard ativado={Boolean(user?.totpAtivadoEm)} />
+      </section>
+
+      <section
+        id="aviso-de-lead"
+        aria-labelledby="email-titulo"
+        className="rounded-2xl border border-black/10 p-5 md:p-6"
+      >
+        <h2 id="email-titulo" className="mb-1 text-lg tracking-tight">
+          Aviso de lead por e-mail
+        </h2>
+        <p className="mb-5 text-[12px] text-secundario">
+          Quando alguém deixa contato no chat, chega um e-mail com nome e
+          WhatsApp. Se o envio falhar, o contato continua salvo em Leads.
+        </p>
+        <TesteEmailCard destino={process.env.LEAD_NOTIFY_EMAIL || null} />
       </section>
     </main>
   );
