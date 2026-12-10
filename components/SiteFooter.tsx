@@ -217,6 +217,12 @@ export default function SiteFooter() {
             >
               Política de Privacidade
             </Link>
+            <Link
+              href="/termos"
+              className="inline-block py-1.5 underline decoration-black/20 underline-offset-2 transition-colors hover:text-black"
+            >
+              Termos de Uso
+            </Link>
             <LinkPreferenciasCookies className="inline-block py-1.5 underline decoration-black/20 underline-offset-2 transition-colors hover:text-black" />
 
             {/* ASSINATURA DE QUEM FEZ O SITE.
