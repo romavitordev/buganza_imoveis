@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Facebook, Instagram, Mail, MessageCircle } from "lucide-react";
 import { BrandMark } from "@/components/SiteNav";
+import { LinkPreferenciasCookies } from "@/components/Medicao";
 import { linkWhatsAppGeral, linkWhatsAppAnunciar } from "@/lib/whatsapp";
 import {
   CIDADE_UF,
@@ -216,6 +217,7 @@ export default function SiteFooter() {
             >
               Política de Privacidade
             </Link>
+            <LinkPreferenciasCookies className="inline-block py-1.5 underline decoration-black/20 underline-offset-2 transition-colors hover:text-black" />
 
             {/* ASSINATURA DE QUEM FEZ O SITE.
              *

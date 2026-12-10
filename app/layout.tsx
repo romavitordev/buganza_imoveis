@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { siteUrl } from "@/lib/site-url";
 import ChatWidget from "@/components/ChatWidget";
+import Medicao from "@/components/Medicao";
 import "./globals.css";
 import { MARCA, urlFacebook, urlInstagram } from "@/lib/marca";
 
@@ -109,6 +110,7 @@ export default function RootLayout({
         />
         {children}
         <ChatWidget />
+        <Medicao />
       </body>
     </html>
   );

@@ -49,6 +49,8 @@ import { capaDoImovel, type PublicPropertyDTO } from "@/lib/dto";
 import { precoPrincipal } from "@/lib/format";
 import { linkWhatsAppGeral, linkWhatsAppImovel } from "@/lib/whatsapp";
 import { MARCA } from "@/lib/marca";
+import { descreverAtribuicao, lerAtribuicao } from "@/lib/atribuicao";
+import { medirLead, novoEventId } from "@/lib/medicao";
 
 /**
  * "Assistente Marcelo" — widget de atendimento flutuante, fechado por padrão
@@ -942,6 +944,10 @@ function ContatoForm({
     setErro(null);
     setEnviando(true);
     try {
+      // Mesmo id no navegador (Pixel) e no servidor (Conversions API):
+      // a Meta conta o lead uma vez só
+      const eventId = novoEventId();
+      const atribuicao = descreverAtribuicao(lerAtribuicao());
       const res = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -951,13 +957,17 @@ function ContatoForm({
           mensagem: `Contato pelo chat do site (${MARCA.assistente}).`,
           slug,
           site,
-          origem: "chat",
+          // "chat · google / cpc / casas-campolim": aparece no painel e
+          // no e-mail de aviso, para saber qual anúncio trouxe o contato
+          origem: atribuicao ? `chat · ${atribuicao}` : "chat",
+          eventId,
         }),
       });
       const body = (await res.json().catch(() => null)) as {
         erro?: string;
       } | null;
       if (!res.ok) throw new Error(body?.erro ?? "Erro ao enviar.");
+      medirLead({ slug, eventId });
       onEnviado();
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Erro ao enviar.");

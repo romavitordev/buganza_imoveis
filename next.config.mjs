@@ -13,19 +13,33 @@ const ehDev = process.env.NODE_ENV !== "production";
  *  - imagens: Supabase (bucket público), picsum (demo), blur em data: URI.
  *  - iframe: só o mapa do Google no detalhe do imóvel.
  *  - fontes: next/font self-hospeda a Inter → font-src 'self'.
- *  - fetch: tudo é same-origin (/api/*) → connect-src 'self'.
+ *  - fetch: o site só chama /api/* ('self').
+ *  - Google (GA4/Ads) e Meta (Pixel): os domínios abaixo só são usados
+ *    depois do "Aceitar" do banner (components/Medicao.tsx). Liberar na
+ *    CSP não carrega nada: é o banner que decide se a tag entra.
  */
+const google = [
+  "https://www.googletagmanager.com",
+  "https://*.google-analytics.com",
+  "https://*.analytics.google.com",
+  "https://www.google.com",
+  "https://www.googleadservices.com",
+  "https://googleads.g.doubleclick.net",
+  "https://*.doubleclick.net",
+];
+const meta = ["https://connect.facebook.net", "https://www.facebook.com"];
+
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${ehDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${ehDev ? " 'unsafe-eval'" : ""} https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://connect.facebook.net`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   // Vídeo do imóvel vem do Supabase (https) ou de /uploads local ('self')
   "media-src 'self' blob: https:",
   "font-src 'self'",
-  "connect-src 'self'",
+  `connect-src 'self' ${[...google, ...meta].join(" ")}`,
   // Mapa do Google + player do YouTube (domínio nocookie) no detalhe
-  "frame-src https://maps.google.com https://www.google.com https://www.youtube-nocookie.com",
+  "frame-src https://maps.google.com https://www.google.com https://www.youtube-nocookie.com https://www.googletagmanager.com https://td.doubleclick.net",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
