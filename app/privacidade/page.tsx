@@ -50,6 +50,7 @@ import {
 export const metadata: Metadata = {
   title: "Política de Privacidade",
   description: `Como a ${MARCA.nome} trata dados pessoais: o que coletamos, por quê, por quanto tempo e quais são os seus direitos, conforme a LGPD.`,
+  alternates: { canonical: "/privacidade" },
 };
 
 const ATUALIZADO_EM = "9 de agosto de 2026";

@@ -62,6 +62,23 @@ const securityHeaders = [
  * resolve. A condição existe para NÃO penalizar o build da Vercel
  * (Linux + Node LTS), onde o paralelismo funciona e é mais rápido.
  */
+/**
+ * ENDEREÇOS QUE NÃO SÃO O SITE OFICIAL.
+ *
+ * A Vercel mantém o projeto respondendo em `buganza-imoveis.vercel.app`
+ * para sempre, ao lado do domínio próprio. Sem tratamento, o Google vê
+ * dois sites idênticos e divide a relevância entre eles. Em produção,
+ * esse endereço passa a redirecionar (308, permanente) para o oficial.
+ *
+ * Só o endereço FIXO do projeto entra aqui. As prévias de branch
+ * (`buganza-imoveis-git-…vercel.app`) continuam abrindo, porque é nelas
+ * que se testa antes de publicar; essas recebem `noindex` (abaixo).
+ */
+const ENDERECOS_ALTERNATIVOS = ["buganza-imoveis.vercel.app"];
+const siteOficial = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
+const ehProducao = process.env.VERCEL_ENV === "production";
+const ehPrevia = process.env.VERCEL_ENV === "preview";
+
 const nodeMajor = Number(process.versions.node.split(".")[0]);
 const workersInstaveis = process.platform === "win32" && nodeMajor >= 23;
 
@@ -110,9 +127,23 @@ const nextConfig = {
       {
         // Aplica a todas as rotas
         source: "/:path*",
-        headers: securityHeaders,
+        headers: [
+          ...securityHeaders,
+          // Prévia de branch nunca entra no Google, nem se alguém
+          // compartilhar o link
+          ...(ehPrevia ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] : []),
+        ],
       },
     ];
+  },
+  async redirects() {
+    if (!ehProducao || !siteOficial) return [];
+    return ENDERECOS_ALTERNATIVOS.map((host) => ({
+      source: "/:path*",
+      has: [{ type: "host", value: host }],
+      destination: `${siteOficial}/:path*`,
+      permanent: true,
+    }));
   },
 };
 

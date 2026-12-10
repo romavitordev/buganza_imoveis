@@ -19,6 +19,7 @@ import { toPublicPropertyDTOList } from "@/lib/dto";
 import { linkWhatsAppGeral } from "@/lib/whatsapp";
 import { normalizarPreco } from "@/lib/preco";
 import { MARCA } from "@/lib/marca";
+import { MINIMO_PARA_INDEXAR, paginasDeIntencao, rotuloDaPagina } from "@/lib/seo";
 
 // A página lê searchParams (filtros/busca/ordenação) — renderização dinâmica
 export const dynamic = "force-dynamic";
@@ -175,7 +176,7 @@ export default async function ImoveisPage({
             },
           ];
 
-  const [total, cidades, bairros] = await Promise.all([
+  const [total, cidades, bairros, buscasFrequentes] = await Promise.all([
     prisma.property.count({ where }).catch(() => 0),
     prisma.property
       .findMany({
@@ -194,6 +195,18 @@ export default async function ImoveisPage({
         orderBy: { bairro: "asc" },
       })
       .then((linhas) => linhas.map((l) => l.bairro))
+      .catch(() => []),
+    // Links fixos para as páginas por intenção (/comprar/casas…). O
+    // catálogo filtrado não é indexado (canonical em /imoveis); estes
+    // links são a porta de entrada do Google para as buscas reais.
+    prisma.property
+      .findMany({
+        where: { status: "ATIVO" },
+        select: { transacao: true, subtipo: true, bairro: true },
+      })
+      .then((linhas) =>
+        paginasDeIntencao(linhas).filter((p) => p.total >= MINIMO_PARA_INDEXAR)
+      )
       .catch(() => []),
   ]);
 
@@ -372,6 +385,26 @@ export default async function ImoveisPage({
               Falar no WhatsApp
             </a>
           </div>
+        )}
+
+        {buscasFrequentes.length > 0 && (
+          <section aria-labelledby="buscas-frequentes" className="mt-20">
+            <h2 id="buscas-frequentes" className="mb-4 text-xl tracking-tight">
+              Buscas frequentes
+            </h2>
+            <ul className="flex flex-wrap gap-2">
+              {buscasFrequentes.map((p) => (
+                <li key={p.caminho}>
+                  <Link
+                    href={p.caminho}
+                    className="inline-block rounded-pill border border-black/15 px-4 py-2 text-[13px] transition-colors hover:border-black"
+                  >
+                    {rotuloDaPagina(p)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </main>
       </div>
