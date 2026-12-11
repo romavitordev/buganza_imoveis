@@ -14,13 +14,14 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 interface Params {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 /** PATCH — edita um imóvel. Aceita payload completo ou só { destaque } / { status }. */
-export async function PATCH(request: Request, { params }: Params) {
+export async function PATCH(request: Request, { params: rotaParams }: Params) {
   const barrado = await barrarSemSessao();
   if (barrado) return barrado;
+  const params = await rotaParams;
 
   let payload: unknown;
   try {
@@ -155,9 +156,10 @@ export async function PATCH(request: Request, { params }: Params) {
 }
 
 /** DELETE — exclui o imóvel, as fotos do banco (cascade) e do storage. */
-export async function DELETE(_request: Request, { params }: Params) {
+export async function DELETE(_request: Request, { params: rotaParams }: Params) {
   const barrado = await barrarSemSessao();
   if (barrado) return barrado;
+  const params = await rotaParams;
 
   const property = await prisma.property.findUnique({
     where: { id: params.id },

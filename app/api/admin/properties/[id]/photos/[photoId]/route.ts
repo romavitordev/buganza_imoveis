@@ -8,16 +8,17 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 interface Params {
-  params: { id: string; photoId: string };
+  params: Promise<{ id: string; photoId: string }>;
 }
 
 /**
  * PATCH — define capa ou reordena.
  * Body: { capa: true } OU { mover: "cima" | "baixo" }
  */
-export async function PATCH(request: Request, { params }: Params) {
+export async function PATCH(request: Request, { params: rotaParams }: Params) {
   const barrado = await barrarSemSessao();
   if (barrado) return barrado;
+  const params = await rotaParams;
 
   const foto = await prisma.propertyPhoto.findFirst({
     where: { id: params.photoId, propertyId: params.id },
@@ -106,9 +107,10 @@ export async function PATCH(request: Request, { params }: Params) {
 }
 
 /** DELETE — remove a foto do banco e do storage (via storageKey). */
-export async function DELETE(_request: Request, { params }: Params) {
+export async function DELETE(_request: Request, { params: rotaParams }: Params) {
   const barrado = await barrarSemSessao();
   if (barrado) return barrado;
+  const params = await rotaParams;
 
   const foto = await prisma.propertyPhoto.findFirst({
     where: { id: params.photoId, propertyId: params.id },

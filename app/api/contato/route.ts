@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import {
   whatsappUrl,
@@ -9,6 +9,7 @@ import {
 } from "@/lib/whatsapp-server";
 import { registrarEventoUnico, origemDoReferer } from "@/lib/analytics";
 import { limitar, ipDaRequisicao } from "@/lib/ratelimit";
+import { enviarEventoMeta } from "@/lib/meta-capi";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -81,6 +82,18 @@ export async function GET(request: Request) {
       console.error("[contato]", e);
     }
   }
+
+  // Conversão para a Meta pelo servidor — só com consentimento e token
+  // (ver lib/meta-capi.ts). `after` roda depois do redirect sair: o
+  // visitante não espera a Meta responder para abrir o WhatsApp.
+  after(() =>
+    enviarEventoMeta({
+      request,
+      nome: "Contact",
+      eventId: searchParams.get("eid"),
+      slug: ctx === "imovel" ? slug : null,
+    })
+  );
 
   return NextResponse.redirect(whatsappUrl(mensagem), 302);
 }

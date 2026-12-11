@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 
 interface Params {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 /**
@@ -24,9 +24,10 @@ interface Params {
  * Body: { ordem: [photoId, photoId, ...] } — precisa conter exatamente
  * os ids das fotos do imóvel, na nova ordem.
  */
-export async function PATCH(request: Request, { params }: Params) {
+export async function PATCH(request: Request, { params: rotaParams }: Params) {
   const barrado = await barrarSemSessao();
   if (barrado) return barrado;
+  const params = await rotaParams;
 
   const property = await prisma.property.findUnique({
     where: { id: params.id },
@@ -106,9 +107,10 @@ export async function PATCH(request: Request, { params }: Params) {
 }
 
 /** POST — upload de uma ou mais fotos (multipart/form-data, campo "fotos"). */
-export async function POST(request: Request, { params }: Params) {
+export async function POST(request: Request, { params: rotaParams }: Params) {
   const barrado = await barrarSemSessao();
   if (barrado) return barrado;
+  const params = await rotaParams;
 
   const property = await prisma.property.findUnique({
     where: { id: params.id },

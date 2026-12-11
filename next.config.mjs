@@ -13,19 +13,33 @@ const ehDev = process.env.NODE_ENV !== "production";
  *  - imagens: Supabase (bucket público), picsum (demo), blur em data: URI.
  *  - iframe: só o mapa do Google no detalhe do imóvel.
  *  - fontes: next/font self-hospeda a Inter → font-src 'self'.
- *  - fetch: tudo é same-origin (/api/*) → connect-src 'self'.
+ *  - fetch: o site só chama /api/* ('self').
+ *  - Google (GA4/Ads) e Meta (Pixel): os domínios abaixo só são usados
+ *    depois do "Aceitar" do banner (components/Medicao.tsx). Liberar na
+ *    CSP não carrega nada: é o banner que decide se a tag entra.
  */
+const google = [
+  "https://www.googletagmanager.com",
+  "https://*.google-analytics.com",
+  "https://*.analytics.google.com",
+  "https://www.google.com",
+  "https://www.googleadservices.com",
+  "https://googleads.g.doubleclick.net",
+  "https://*.doubleclick.net",
+];
+const meta = ["https://connect.facebook.net", "https://www.facebook.com"];
+
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${ehDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${ehDev ? " 'unsafe-eval'" : ""} https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://connect.facebook.net`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   // Vídeo do imóvel vem do Supabase (https) ou de /uploads local ('self')
   "media-src 'self' blob: https:",
   "font-src 'self'",
-  "connect-src 'self'",
+  `connect-src 'self' ${[...google, ...meta].join(" ")}`,
   // Mapa do Google + player do YouTube (domínio nocookie) no detalhe
-  "frame-src https://maps.google.com https://www.google.com https://www.youtube-nocookie.com",
+  "frame-src https://maps.google.com https://www.google.com https://www.youtube-nocookie.com https://www.googletagmanager.com https://td.doubleclick.net",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -35,9 +49,11 @@ const csp = [
 
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
-  // Clickjacking: frame-ancestors (acima) é o moderno; X-Frame-Options
-  // cobre navegadores antigos
-  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  // Clickjacking: frame-ancestors 'none' (acima) é o moderno;
+  // X-Frame-Options cobre navegadores antigos. DENY, e não SAMEORIGIN,
+  // para os dois dizerem a mesma coisa: o site não é embutido em lugar
+  // nenhum, nem nele mesmo.
+  { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // Desliga APIs sensíveis que o site não usa
@@ -60,6 +76,23 @@ const securityHeaders = [
  * resolve. A condição existe para NÃO penalizar o build da Vercel
  * (Linux + Node LTS), onde o paralelismo funciona e é mais rápido.
  */
+/**
+ * ENDEREÇOS QUE NÃO SÃO O SITE OFICIAL.
+ *
+ * A Vercel mantém o projeto respondendo em `buganza-imoveis.vercel.app`
+ * para sempre, ao lado do domínio próprio. Sem tratamento, o Google vê
+ * dois sites idênticos e divide a relevância entre eles. Em produção,
+ * esse endereço passa a redirecionar (308, permanente) para o oficial.
+ *
+ * Só o endereço FIXO do projeto entra aqui. As prévias de branch
+ * (`buganza-imoveis-git-…vercel.app`) continuam abrindo, porque é nelas
+ * que se testa antes de publicar; essas recebem `noindex` (abaixo).
+ */
+const ENDERECOS_ALTERNATIVOS = ["buganza-imoveis.vercel.app"];
+const siteOficial = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
+const ehProducao = process.env.VERCEL_ENV === "production";
+const ehPrevia = process.env.VERCEL_ENV === "preview";
+
 const nodeMajor = Number(process.versions.node.split(".")[0]);
 const workersInstaveis = process.platform === "win32" && nodeMajor >= 23;
 
@@ -108,9 +141,23 @@ const nextConfig = {
       {
         // Aplica a todas as rotas
         source: "/:path*",
-        headers: securityHeaders,
+        headers: [
+          ...securityHeaders,
+          // Prévia de branch nunca entra no Google, nem se alguém
+          // compartilhar o link
+          ...(ehPrevia ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] : []),
+        ],
       },
     ];
+  },
+  async redirects() {
+    if (!ehProducao || !siteOficial) return [];
+    return ENDERECOS_ALTERNATIVOS.map((host) => ({
+      source: "/:path*",
+      has: [{ type: "host", value: host }],
+      destination: `${siteOficial}/:path*`,
+      permanent: true,
+    }));
   },
 };
 

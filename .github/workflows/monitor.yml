@@ -1,0 +1,107 @@
+# Monitor de disponibilidade, sem conta em serviço nenhum.
+#
+# A cada 15 minutos confere:
+#   1. /api/health → 200 (banco Neon E fotos do Supabase respondendo);
+#   2. o domínio sem www → certificado válido e redirecionamento para o www.
+#
+# Se falhar duas vezes seguidas (30 s de intervalo), abre uma issue com o
+# rótulo "monitor" — o GitHub manda e-mail a quem acompanha o repositório.
+# Quando volta, comenta e fecha a mesma issue. Uma issue por queda, sem
+# spam: falhas seguintes viram comentário só se o problema mudar.
+#
+# Limitações honestas: o agendamento do GitHub pode atrasar alguns
+# minutos em horário de pico, e num repositório sem nenhum commit por 60
+# dias o GitHub desliga agendamentos (reative em Actions → Monitor).
+# Para alerta por SMS/WhatsApp, um UptimeRobot apontando para a mesma
+# /api/health complementa isto.
+#
+# Para monitorar outro endereço: Settings → Variables → SITE_URL.
+name: Monitor
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE_URL: ${{ vars.SITE_URL || 'https://www.marceloimoveissorocaba.com.br' }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Conferir o site
+        id: checar
+        shell: bash
+        run: |
+          set -u
+          apex="${SITE_URL/https:\/\/www./https://}"
+
+          conferir() {
+            problemas=""
+            codigo=$(curl -sS -o /tmp/health.json -w '%{http_code}' --max-time 20 "$SITE_URL/api/health" 2>/tmp/erro_health || echo "000")
+            if [ "$codigo" != "200" ]; then
+              problemas+="- \`/api/health\` respondeu **$codigo**: \`$(head -c 300 /tmp/health.json 2>/dev/null) $(head -c 200 /tmp/erro_health)\`"$'\n'
+            fi
+            if [ "$apex" != "$SITE_URL" ]; then
+              destino=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 20 "$apex/" 2>/tmp/erro_apex || echo "falhou")
+              case "$destino" in
+                30[178]\ "$SITE_URL"*) ;;
+                *) problemas+="- \`$apex\` (sem www): **$destino** $(head -c 200 /tmp/erro_apex)"$'\n' ;;
+              esac
+            fi
+            printf '%s' "$problemas"
+          }
+
+          problemas=$(conferir)
+          if [ -n "$problemas" ]; then
+            sleep 30
+            problemas=$(conferir)
+          fi
+
+          if [ -n "$problemas" ]; then
+            echo "status=fora" >> "$GITHUB_OUTPUT"
+            { echo "problemas<<FIM"; echo "$problemas"; echo "FIM"; } >> "$GITHUB_OUTPUT"
+            echo "$problemas"
+          else
+            echo "status=ok" >> "$GITHUB_OUTPUT"
+            echo "Tudo no ar."
+          fi
+
+      - name: Abrir ou atualizar a issue
+        if: steps.checar.outputs.status == 'fora'
+        shell: bash
+        env:
+          PROBLEMAS: ${{ steps.checar.outputs.problemas }}
+        run: |
+          gh label create monitor --color B60205 --description "Alerta do monitor de disponibilidade" --force >/dev/null
+          aberta=$(gh issue list --label monitor --state open --json number --jq '.[0].number // empty')
+          agora=$(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M')
+          if [ -z "$aberta" ]; then
+            printf '**Detectado em %s (horário de Brasília).**\n\n%s\n\nO que costuma ser:\n- `fotos: indisponível` → projeto da Supabase pausado ou sem pagamento;\n- `banco: indisponível` → Neon estourou o plano ou está fora;\n- domínio sem www com erro → certificado na Vercel (Settings → Domains).\n\nEsta issue fecha sozinha quando o site voltar.\n' "$agora" "$PROBLEMAS" > /tmp/corpo.md
+            gh issue create --title "Site com problema: $SITE_URL" --label monitor --body-file /tmp/corpo.md
+          else
+            ultimo=$(gh issue view "$aberta" --json comments,body --jq '(.comments | last | .body) // .body')
+            if ! grep -qF "$(echo "$PROBLEMAS" | head -1 | cut -c1-60)" <<<"$ultimo"; then
+              printf 'Mudou em %s:\n\n%s\n' "$agora" "$PROBLEMAS" | gh issue comment "$aberta" --body-file -
+            fi
+          fi
+
+      - name: Fechar a issue se voltou
+        if: steps.checar.outputs.status == 'ok'
+        shell: bash
+        run: |
+          aberta=$(gh issue list --label monitor --state open --json number --jq '.[0].number // empty' 2>/dev/null || true)
+          if [ -n "$aberta" ]; then
+            gh issue close "$aberta" --comment "Voltou ao normal em $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M') (horário de Brasília)."
+          fi

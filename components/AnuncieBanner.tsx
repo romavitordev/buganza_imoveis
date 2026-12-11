@@ -1,5 +1,5 @@
-import { MessageCircle } from "lucide-react";
-import { linkWhatsAppAnunciar } from "@/lib/whatsapp";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 
 /**
  * Captação de imóveis — CTA para proprietários que querem vender/alugar.
@@ -37,19 +37,19 @@ export default function AnuncieBanner() {
           </p>
         </div>
 
-        <a
-          href={linkWhatsAppAnunciar()}
-          target="_blank"
-          rel="noopener noreferrer"
+        {/* Leva à página de captação (/anunciar), com argumento e
+            formulário; o WhatsApp direto continua lá para quem prefere */}
+        <Link
+          href="/anunciar"
           className="bz-fade-up inline-flex flex-none items-center gap-2.5 rounded-pill bg-branco-puro px-8 py-4 text-sm font-medium text-marinho transition-transform duration-200 ease-premium hover:-translate-y-0.5"
         >
           {/* Cores literais também aqui: o botão é branco em qualquer
               tema, então o círculo é marinho e o glifo, branco. */}
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-marinho text-branco-puro">
-            <MessageCircle size={13} strokeWidth={2.5} aria-hidden="true" />
+            <ArrowRight size={13} strokeWidth={2.5} aria-hidden="true" />
           </span>
-          Anunciar meu imóvel
-        </a>
+          Pedir avaliação sem custo
+        </Link>
       </div>
     </section>
   );

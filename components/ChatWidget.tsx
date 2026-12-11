@@ -49,6 +49,7 @@ import { capaDoImovel, type PublicPropertyDTO } from "@/lib/dto";
 import { precoPrincipal } from "@/lib/format";
 import { linkWhatsAppGeral, linkWhatsAppImovel } from "@/lib/whatsapp";
 import { MARCA } from "@/lib/marca";
+import { enviarLead } from "@/lib/enviar-lead";
 
 /**
  * "Assistente Marcelo" — widget de atendimento flutuante, fechado por padrão
@@ -736,7 +737,9 @@ export default function ChatWidget() {
           className="fixed right-5 bottom-5 z-[70] hidden items-center gap-2.5 rounded-pill bg-black px-6 py-4 text-[15px] font-medium text-white shadow-[0_10px_36px_rgba(0,0,0,0.28)] transition-transform duration-200 ease-premium hover:-translate-y-0.5 md:inline-flex"
         >
           <MessageCircle size={22} strokeWidth={2} aria-hidden="true" />
-          Suporte
+          {/* Era "Suporte", que soa como ajuda técnica. Para quem procura
+              imóvel, o convite é tirar dúvida. */}
+          Dúvidas?
         </button>
       )}
 
@@ -934,6 +937,7 @@ function ContatoForm({
   const [nome, setNome] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [site, setSite] = useState(""); // honeypot
+  const [autorizou, setAutorizou] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -942,22 +946,17 @@ function ContatoForm({
     setErro(null);
     setEnviando(true);
     try {
-      const res = await fetch("/api/leads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          nome,
-          whatsapp,
-          mensagem: `Contato pelo chat do site (${MARCA.assistente}).`,
-          slug,
-          site,
-          origem: "chat",
-        }),
+      // Consentimento, campanha de origem e id do evento (Pixel +
+      // Conversions API) vão juntos — ver lib/enviar-lead.ts
+      await enviarLead({
+        nome,
+        whatsapp,
+        mensagem: `Contato pelo chat do site (${MARCA.assistente}).`,
+        canal: "chat",
+        consentimento: autorizou,
+        slug,
+        site,
       });
-      const body = (await res.json().catch(() => null)) as {
-        erro?: string;
-      } | null;
-      if (!res.ok) throw new Error(body?.erro ?? "Erro ao enviar.");
       onEnviado();
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Erro ao enviar.");
@@ -1004,6 +1003,30 @@ function ContatoForm({
         aria-hidden="true"
         className="absolute -left-[9999px] h-0 w-0 opacity-0"
       />
+      {/*
+        CONSENTIMENTO EXPLÍCITO (LGPD, art. 8º).
+        Antes era "Ao enviar, você concorda…": aceite implícito, que a
+        ANPD não trata como manifestação inequívoca. Agora é uma caixa
+        que a pessoa marca, desmarcada por padrão, e o servidor recusa o
+        contato sem ela (/api/leads).
+      */}
+      <label className="flex cursor-pointer items-start gap-2 text-[12px] leading-snug text-secundario">
+        <input
+          type="checkbox"
+          required
+          checked={autorizou}
+          onChange={(e) => setAutorizou(e.target.checked)}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-black"
+        />
+        <span>
+          Autorizo a {MARCA.nomeCurto} a me chamar no WhatsApp sobre imóveis,
+          conforme a{" "}
+          <a href="/privacidade" className="underline underline-offset-2">
+            política de privacidade
+          </a>
+          .
+        </span>
+      </label>
       {erro && (
         <p role="alert" className="text-[12px] font-medium text-black">
           {erro}
@@ -1021,13 +1044,6 @@ function ContatoForm({
         )}
         {enviando ? "Enviando…" : "Enviar contato"}
       </button>
-      <p className="text-[12px] md:text-[10px] leading-relaxed text-secundario">
-        Ao enviar, você concorda com nossa{" "}
-        <a href="/privacidade" className="underline underline-offset-2">
-          política de privacidade
-        </a>
-        .
-      </p>
     </form>
   );
 }

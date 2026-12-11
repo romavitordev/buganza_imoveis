@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { limitar, ipDaRequisicao } from "@/lib/ratelimit";
 import { notificarLeadNovo } from "@/lib/notificar";
+import { enviarEventoMeta } from "@/lib/meta-capi";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +14,8 @@ export const dynamic = "force-dynamic";
  * validação estrita dos campos.
  *
  * LGPD: só grava o que o visitante digitou, com consentimento explícito
- * no formulário, para a finalidade única de retornar o contato.
+ * (caixa marcada no formulário, conferida abaixo), para a finalidade
+ * única de retornar o contato.
  */
 
 export async function POST(request: Request) {
@@ -39,7 +41,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { nome, whatsapp, mensagem, slug, origem, site } =
+  const { nome, whatsapp, mensagem, slug, origem, site, eventId, consentimento } =
     typeof body === "object" && body !== null
       ? (body as Record<string, unknown>)
       : {};
@@ -48,6 +50,14 @@ export async function POST(request: Request) {
   // com resposta de sucesso (não damos a dica)
   if (typeof site === "string" && site.trim() !== "") {
     return NextResponse.json({ ok: true });
+  }
+
+  // Consentimento explícito: a caixa do formulário precisa vir marcada
+  if (consentimento !== true) {
+    return NextResponse.json(
+      { erro: "Marque a autorização para podermos retornar o contato." },
+      { status: 400 }
+    );
   }
 
   const nomeLimpo = typeof nome === "string" ? nome.trim().slice(0, 80) : "";
@@ -92,6 +102,10 @@ export async function POST(request: Request) {
     }
   }
 
+  // "chat · google / cpc / campanha" — a campanha que trouxe o contato
+  const origemLimpa =
+    typeof origem === "string" && origem ? origem.trim().slice(0, 200) : null;
+
   try {
     await prisma.lead.create({
       data: {
@@ -99,10 +113,7 @@ export async function POST(request: Request) {
         nome: nomeLimpo,
         whatsapp: digitos,
         mensagem: mensagemLimpa || null,
-        origem:
-          typeof origem === "string" && origem
-            ? origem.slice(0, 60)
-            : null,
+        origem: origemLimpa,
       },
     });
 
@@ -113,9 +124,20 @@ export async function POST(request: Request) {
       nome: nomeLimpo,
       whatsapp: digitos,
       mensagem: mensagemLimpa || null,
-      origem: typeof origem === "string" && origem ? origem.slice(0, 60) : null,
+      origem: origemLimpa,
       imovel: imovelDoLead,
     });
+
+    // Lead para a Meta pelo servidor (só com consentimento de medição e
+    // token). Nome e telefone NÃO vão — ver lib/meta-capi.ts
+    after(() =>
+      enviarEventoMeta({
+        request,
+        nome: "Lead",
+        eventId: typeof eventId === "string" ? eventId : null,
+        slug: imovelDoLead?.slug ?? null,
+      })
+    );
 
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch (e) {

@@ -41,16 +41,20 @@ const SLIDES = Array.from({ length: copias }, () => DEPOIMENTOS).flat();
 function CartaoDepoimento({
   depoimento,
   ativo,
+  copia,
 }: {
   depoimento: Depoimento;
   ativo: boolean;
+  /** Repetição só para o carrossel girar; leitor de tela lê uma vez. */
+  copia: boolean;
 }) {
   return (
     <article
+      aria-hidden={copia || undefined}
       className={`flex h-full flex-col gap-4 rounded-2xl border bg-white p-6 transition-all duration-500 ease-premium ${
         ativo
           ? "scale-100 border-black/25 opacity-100"
-          : "scale-[0.93] border-black/10 opacity-40"
+          : "scale-[0.93] border-black/10 opacity-70"
       }`}
     >
       <Quote
@@ -144,7 +148,11 @@ export default function Depoimentos() {
           {SLIDES.map((depoimento, i) => (
             <SwiperSlide key={`${depoimento.nome}-${i}`} className="!h-auto">
               {({ isActive }) => (
-                <CartaoDepoimento depoimento={depoimento} ativo={isActive} />
+                <CartaoDepoimento
+                  depoimento={depoimento}
+                  ativo={isActive}
+                  copia={i >= DEPOIMENTOS.length}
+                />
               )}
             </SwiperSlide>
           ))}

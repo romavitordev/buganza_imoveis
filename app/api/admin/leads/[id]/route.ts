@@ -7,13 +7,14 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 interface Params {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 /** PATCH — muda o status do lead (NOVO/CONTATADO/DESCARTADO). */
-export async function PATCH(request: Request, { params }: Params) {
+export async function PATCH(request: Request, { params: rotaParams }: Params) {
   const barrado = await barrarSemSessao();
   if (barrado) return barrado;
+  const params = await rotaParams;
 
   let body: unknown;
   try {
@@ -52,9 +53,10 @@ export async function PATCH(request: Request, { params }: Params) {
 }
 
 /** DELETE — remove o lead definitivamente (LGPD: direito de exclusão). */
-export async function DELETE(_request: Request, { params }: Params) {
+export async function DELETE(_request: Request, { params: rotaParams }: Params) {
   const barrado = await barrarSemSessao();
   if (barrado) return barrado;
+  const params = await rotaParams;
 
   try {
     await prisma.lead.delete({ where: { id: params.id } });

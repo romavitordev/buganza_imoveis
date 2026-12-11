@@ -32,6 +32,9 @@ import {
   precoLocacaoFormatado,
 } from "@/lib/format";
 import { MARCA } from "@/lib/marca";
+import { descricaoSeoImovel, tituloSeoImovel } from "@/lib/seo";
+import { custoMensal } from "@/lib/financiamento";
+import SimuladorFinanciamento from "@/components/SimuladorFinanciamento";
 
 // ISR por slug: gerada sob demanda e servida do cache; mutações no admin
 // invalidam via revalidatePath (lib/revalidate.ts)
@@ -50,7 +53,7 @@ export async function generateStaticParams() {
 }
 
 interface PageProps {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 /**
@@ -110,33 +113,44 @@ async function redirecionarSeForCodigo(valor: string) {
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
   // notFound() AQUI (antes do streaming do loading.tsx) garante status 404
   // de verdade para slugs inexistentes — sem soft-404 para o Google.
-  await redirecionarSeForCodigo(params.slug);
-  const imovel = await buscarImovelAtivo(params.slug);
+  await redirecionarSeForCodigo(slug);
+  const imovel = await buscarImovelAtivo(slug);
   if (!imovel) notFound();
 
   const capa = capaDoImovel(imovel);
-  const descricao = `${TIPO_LABEL[imovel.tipo]} para ${TRANSACAO_LABEL[
-    imovel.transacao
-  ].toLowerCase()} em ${imovel.bairro}, ${imovel.cidade}. ${imovel.descricao
-    .replace(/\s+/g, " ")
-    .slice(0, 140)}…`;
+  const titulo = tituloSeoImovel(imovel);
+  const descricao = descricaoSeoImovel({
+    ...imovel,
+    tipoRotulo: imovel.subtipo
+      ? SUBTIPO_LABEL[imovel.subtipo]
+      : TIPO_LABEL[imovel.tipo],
+  });
+  const caminho = `/imoveis/${imovel.slug}`;
 
   return {
-    title: imovel.titulo,
+    title: titulo,
     description: descricao,
+    // Canonical explícito: o mesmo imóvel também abre pelo código
+    // (/imoveis/MIS-0001, que redireciona) e com ?utm_… de anúncio.
+    // Todas as variações contam para uma página só.
+    alternates: { canonical: caminho },
     openGraph: {
-      title: `${imovel.titulo} · ${MARCA.nome}`,
+      type: "website",
+      url: caminho,
+      title: `${titulo} · ${MARCA.nome}`,
       description: descricao,
-      ...(capa ? { images: [{ url: capa.url }] } : {}),
+      ...(capa ? { images: [{ url: capa.url, alt: imovel.titulo }] } : {}),
     },
   };
 }
 
 export default async function ImovelPage({ params }: PageProps) {
-  await redirecionarSeForCodigo(params.slug);
-  const imovel = await buscarImovelAtivo(params.slug);
+  const { slug } = await params;
+  await redirecionarSeForCodigo(slug);
+  const imovel = await buscarImovelAtivo(slug);
   if (!imovel) notFound();
 
   // Imóveis parecidos: puxa candidatos ATIVOS da mesma cidade e ranqueia
@@ -187,6 +201,24 @@ export default async function ImovelPage({ params }: PageProps) {
       : null,
   ].filter(Boolean);
 
+  // A conta que o cliente faz de cabeça: quanto sai por mês, de verdade.
+  // Aluguel + condomínio + IPTU/12 na locação; só os fixos na venda.
+  const numero = (v: string | null) => (v ? Number(v) : null);
+  const totalLocacao = imovel.precoLocacao
+    ? custoMensal({
+        aluguel: numero(imovel.precoLocacao),
+        condominio: numero(imovel.condominioMensal),
+        iptuAnual: numero(imovel.iptuAnual),
+      })
+    : null;
+  const fixosVenda =
+    imovel.precoVenda && !imovel.precoLocacao
+      ? custoMensal({
+          condominio: numero(imovel.condominioMensal),
+          iptuAnual: numero(imovel.iptuAnual),
+        })
+      : null;
+
   // Só os números do imóvel — tipo/transação/localização vivem no cabeçalho
   const caracteristicas = [
     imovel.quartos !== null
@@ -222,27 +254,54 @@ export default async function ImovelPage({ params }: PageProps) {
 
   // Dados estruturados (Google) — melhora a exibição nos resultados de busca
   const capa = capaDoImovel(imovel);
+  const urlImovel = `${siteUrl()}/imoveis/${imovel.slug}`;
+  // Uma oferta por preço publicado: venda e/ou aluguel mensal
+  const ofertas = [
+    imovel.precoVenda
+      ? {
+          "@type": "Offer",
+          name: "Venda",
+          price: Number(imovel.precoVenda),
+          priceCurrency: "BRL",
+          url: urlImovel,
+        }
+      : null,
+    imovel.precoLocacao
+      ? {
+          "@type": "Offer",
+          name: "Locação",
+          price: Number(imovel.precoLocacao),
+          priceCurrency: "BRL",
+          url: urlImovel,
+          priceSpecification: {
+            "@type": "UnitPriceSpecification",
+            price: Number(imovel.precoLocacao),
+            priceCurrency: "BRL",
+            unitCode: "MON",
+          },
+        }
+      : null,
+  ].filter(Boolean);
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "RealEstateListing",
     name: imovel.titulo,
+    url: urlImovel,
+    identifier: imovel.codigo,
     description: imovel.descricao.replace(/\s+/g, " ").slice(0, 300),
-    ...(capa ? { image: capa.url } : {}),
+    // Até 6 fotos: o Google usa mais de uma proporção quando tem opção
+    image: imovel.fotos.slice(0, 6).map((f) => f.url),
+    // Só bairro e cidade: o endereço completo é uso interno (lib/dto.ts)
     address: {
       "@type": "PostalAddress",
       addressLocality: imovel.cidade,
-      addressRegion: "SP",
+      addressRegion: MARCA.uf,
       addressCountry: "BR",
     },
-    ...(imovel.precoVenda
-      ? {
-          offers: {
-            "@type": "Offer",
-            price: Number(imovel.precoVenda),
-            priceCurrency: "BRL",
-          },
-        }
-      : {}),
+    ...(ofertas.length === 1 ? { offers: ofertas[0] } : {}),
+    ...(ofertas.length > 1 ? { offers: ofertas } : {}),
+    provider: { "@type": "RealEstateAgent", name: MARCA.nome, url: siteUrl() },
   };
 
   // Breadcrumbs estruturados — o Google mostra "Início › Imóveis › {título}"
@@ -379,9 +438,29 @@ export default async function ImovelPage({ params }: PageProps) {
             </div>
 
             {custos.length > 0 && (
-              <p className="mt-3 border-t border-black/8 pt-3 text-[12px] text-secundario">
-                {custos.join(" · ")}
-              </p>
+              <div className="mt-3 border-t border-black/8 pt-3 text-[12px] text-secundario">
+                <p>{custos.join(" · ")}</p>
+                {totalLocacao && (
+                  <p className="mt-1">
+                    Total por mês no aluguel:{" "}
+                    <strong className="bz-num text-[14px] text-black">
+                      {formatarPreco(Math.round(totalLocacao))}
+                    </strong>
+                  </p>
+                )}
+                {fixosVenda && (
+                  <p className="mt-1">
+                    Custos fixos por mês:{" "}
+                    <strong className="bz-num text-[14px] text-black">
+                      {formatarPreco(Math.round(fixosVenda))}
+                    </strong>
+                  </p>
+                )}
+              </div>
+            )}
+
+            {imovel.precoVenda && Number(imovel.precoVenda) > 0 && (
+              <SimuladorFinanciamento preco={Number(imovel.precoVenda)} />
             )}
 
             <WhatsAppLink

@@ -1,0 +1,58 @@
+# Retenção de dados (LGPD), todo mês: apaga o que passou do prazo que a
+# política de privacidade promete (scripts/retencao.mjs).
+#
+# O log mostra só CONTAGENS, nunca nome ou telefone — importante porque
+# este repositório é público e os logs de Actions também.
+#
+# Segredo necessário: RETENCAO_DATABASE_URL (a URL DIRETA do Neon).
+# Sem ele, o job só avisa e sai. "Run workflow" roda em modo ensaio.
+name: Retenção LGPD
+
+on:
+  schedule:
+    - cron: "43 7 1 * *" # dia 1, 04:43 em Brasília
+  workflow_dispatch:
+    inputs:
+      aplicar:
+        description: "Apagar de verdade? (sem marcar, só mostra o que apagaria)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  retencao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.RETENCAO_DATABASE_URL }}
+    steps:
+      - name: Segredo configurado?
+        id: segredo
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "Segredo RETENCAO_DATABASE_URL ausente: nada a fazer."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v5
+        if: steps.segredo.outputs.ok == 'true'
+      - uses: actions/setup-node@v5
+        if: steps.segredo.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        if: steps.segredo.outputs.ok == 'true'
+      # Agendado = aplica (é o que a política promete). Manual = ensaio,
+      # a não ser que marquem "aplicar".
+      - name: Rodar retenção
+        if: steps.segredo.outputs.ok == 'true'
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.aplicar }}" = "true" ]; then
+            node scripts/retencao.mjs --aplicar
+          else
+            node scripts/retencao.mjs
+          fi

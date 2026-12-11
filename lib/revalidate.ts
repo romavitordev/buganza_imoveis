@@ -9,6 +9,10 @@ import { revalidatePath } from "next/cache";
 export function revalidarPaginasPublicas(...slugs: (string | null | undefined)[]) {
   revalidatePath("/");
   revalidatePath("/imoveis");
+  // Páginas por intenção (/comprar/casas, /alugar/bairro/horto…): o
+  // "layout" revalida a árvore inteira de cada uma de uma vez
+  revalidatePath("/comprar", "layout");
+  revalidatePath("/alugar", "layout");
   revalidatePath("/sitemap.xml");
   for (const slug of slugs) {
     if (slug) revalidatePath(`/imoveis/${slug}`);

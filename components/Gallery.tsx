@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Image from "next/image";
+// Mesma API do next/image, com fundo de reserva quando a foto falha
+import Image from "@/components/FotoImovel";
 import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
 import type { PublicPhotoDTO } from "@/lib/dto";
 import { BLUR_DATA_URL } from "@/lib/blur";

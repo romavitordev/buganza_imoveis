@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { exigirSessao } from "@/lib/session";
 import type { AdminPropertyResumo } from "@/lib/admin-types";
@@ -12,7 +13,7 @@ export const metadata = {
 };
 
 export default async function AdminDashboardPage() {
-  await exigirSessao(); // defense in depth além do middleware
+  const sessao = await exigirSessao(); // defense in depth além do middleware
   const seteDiasAtras = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const trintaDiasAtras = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
@@ -155,7 +156,35 @@ export default async function AdminDashboardPage() {
     })),
   };
 
+  // Lembrete até a 2FA ser ativada: senha vazada sozinha não pode bastar
+  // para entrar num painel que guarda contatos de clientes
+  const conta = await prisma.adminUser
+    .findUnique({ where: { id: sessao.sub }, select: { totpAtivadoEm: true } })
+    .catch(() => null);
+  const semDuasEtapas = conta !== null && !conta.totpAtivadoEm;
+
   return (
+    <>
+      {semDuasEtapas && (
+        <div className="mx-auto max-w-6xl px-4 pt-6 md:px-8">
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-[13px] text-black"
+          >
+            <p>
+              <strong>Verificação em duas etapas desligada.</strong> Sem ela,
+              quem descobrir a senha entra no painel e vê os contatos dos
+              clientes.
+            </p>
+            <Link
+              href="/painel-mis/conta#duas-etapas"
+              className="rounded-pill bg-black px-4 py-2 text-[12px] font-medium text-white"
+            >
+              Ativar agora
+            </Link>
+          </div>
+        </div>
+      )}
     <DashboardTable
       propertiesIniciais={serializadas}
       resumo7d={resumo7d}
@@ -167,5 +196,6 @@ export default async function AdminDashboardPage() {
         criadoEm: p.criadoEm.toISOString(),
       }))}
     />
+    </>
   );
 }

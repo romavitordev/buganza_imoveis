@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 const MAX_TAMANHO_BYTES = 50 * 1024 * 1024; // 50 MB
 
 interface Params {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 /**
@@ -19,9 +19,10 @@ interface Params {
  * Substitui o vídeo anterior, se houver. O vídeo aparece SÓ na página
  * de detalhe — nunca como capa do card ou nos destaques.
  */
-export async function POST(request: Request, { params }: Params) {
+export async function POST(request: Request, { params: rotaParams }: Params) {
   const barrado = await barrarSemSessao();
   if (barrado) return barrado;
+  const params = await rotaParams;
 
   const property = await prisma.property.findUnique({
     where: { id: params.id },
@@ -98,9 +99,10 @@ export async function POST(request: Request, { params }: Params) {
  * Aceita watch/shorts/live/youtu.be; grava a forma canônica. Substitui
  * (e apaga do storage) um vídeo enviado por upload, se houver.
  */
-export async function PATCH(request: Request, { params }: Params) {
+export async function PATCH(request: Request, { params: rotaParams }: Params) {
   const barrado = await barrarSemSessao();
   if (barrado) return barrado;
+  const params = await rotaParams;
 
   const property = await prisma.property.findUnique({
     where: { id: params.id },
@@ -160,9 +162,10 @@ export async function PATCH(request: Request, { params }: Params) {
 }
 
 /** DELETE — remove o vídeo do imóvel (banco e storage). */
-export async function DELETE(_request: Request, { params }: Params) {
+export async function DELETE(_request: Request, { params: rotaParams }: Params) {
   const barrado = await barrarSemSessao();
   if (barrado) return barrado;
+  const params = await rotaParams;
 
   const property = await prisma.property.findUnique({
     where: { id: params.id },

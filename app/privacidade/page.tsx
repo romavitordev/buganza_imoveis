@@ -3,6 +3,7 @@ import Link from "next/link";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import { linkWhatsAppGeral } from "@/lib/whatsapp";
+import { ALGUMA_TAG, TAGS, VALIDADE_CONSENTIMENTO_DIAS } from "@/lib/consentimento";
 import {
   MARCA,
   CIDADE_UF,
@@ -50,9 +51,25 @@ import {
 export const metadata: Metadata = {
   title: "Política de Privacidade",
   description: `Como a ${MARCA.nome} trata dados pessoais: o que coletamos, por quê, por quanto tempo e quais são os seus direitos, conforme a LGPD.`,
+  alternates: { canonical: "/privacidade" },
 };
 
-const ATUALIZADO_EM = "9 de agosto de 2026";
+const ATUALIZADO_EM = "10 de dezembro de 2026";
+
+/**
+ * A POLÍTICA SEGUE O QUE O SITE FAZ DE VERDADE.
+ *
+ * Sem nenhuma tag de medição configurada, o site não usa cookies e a
+ * política diz isso. Com GA4, Google Ads ou Pixel configurados
+ * (lib/consentimento.ts), as seções de cookies e compartilhamento
+ * passam a descrever o banner e as empresas envolvidas. Assim a página
+ * nunca promete algo que o site deixou de cumprir.
+ */
+const EMPRESAS_DE_MEDICAO = [
+  TAGS.ga4 || TAGS.googleAds ? "Google (Analytics e Google Ads)" : null,
+  TAGS.metaPixel ? "Meta (Facebook e Instagram)" : null,
+].filter(Boolean) as string[];
+const MESES_CONSENTIMENTO = Math.round(VALIDADE_CONSENTIMENTO_DIAS / 30);
 
 function Secao({
   id,
@@ -125,11 +142,21 @@ export default function PrivacidadePage() {
 
         <div className="flex flex-col gap-8 text-[15px] leading-relaxed text-secundario">
           <Secao id="pp-resumo" titulo="O essencial">
-            <p>
-              Você não precisa criar cadastro para usar este site. Não usamos
-              cookies de publicidade, não montamos perfil para anúncios e{" "}
-              <Forte>não vendemos nem cedemos dados a ninguém</Forte>.
-            </p>
+            {ALGUMA_TAG ? (
+              <p>
+                Você não precisa criar cadastro para usar este site e{" "}
+                <Forte>não vendemos dados a ninguém</Forte>. Cookies de
+                medição e de anúncios só entram{" "}
+                <Forte>se você aceitar</Forte> no aviso que aparece na
+                primeira visita — recusar não muda nada na navegação.
+              </p>
+            ) : (
+              <p>
+                Você não precisa criar cadastro para usar este site. Não usamos
+                cookies de publicidade, não montamos perfil para anúncios e{" "}
+                <Forte>não vendemos nem cedemos dados a ninguém</Forte>.
+              </p>
+            )}
             <p>
               Guardamos duas coisas: o contato que{" "}
               <Forte>você decide deixar</Forte> para falar sobre um imóvel, e
@@ -181,8 +208,8 @@ export default function PrivacidadePage() {
               </div>
 
               <Linha
-                dado="Nome e WhatsApp que você deixa"
-                finalidade="Retornar o contato sobre o imóvel que você perguntou"
+                dado="Nome e WhatsApp que você deixa (no chat, no aviso de imóvel ou no pedido de avaliação)"
+                finalidade="Retornar o contato: sobre o imóvel que você perguntou, para avisar quando aparecer o que você procura ou para combinar a avaliação do seu imóvel"
                 base="Seu consentimento"
                 prazo="24 meses"
               />
@@ -205,6 +232,20 @@ export default function PrivacidadePage() {
                 prazo="12 meses"
               />
               <Linha
+                dado="A campanha que trouxe você (ex.: um anúncio), junto com o contato que você deixa"
+                finalidade="Saber quais anúncios trazem contatos de verdade"
+                base="Legítimo interesse"
+                prazo="24 meses"
+              />
+              {ALGUMA_TAG && (
+                <Linha
+                  dado="Cookies e identificadores de anúncio do Google e da Meta"
+                  finalidade="Medir as visitas e os anúncios, e mostrar nossos imóveis a quem já se interessou"
+                  base="Seu consentimento"
+                  prazo="Até você retirar; a pergunta volta em 6 meses"
+                />
+              )}
+              <Linha
                 dado="Seu IP nos registros de acesso"
                 finalidade="Segurança e cumprimento do Marco Civil da Internet"
                 base="Obrigação legal"
@@ -226,11 +267,39 @@ export default function PrivacidadePage() {
           </Secao>
 
           <Secao id="pp-cookies" titulo="Cookies">
-            <p>
-              <Forte>Nenhuma página pública deste site usa cookies.</Forte> É
-              por isso que você não vê banner pedindo permissão — não há nada a
-              permitir.
-            </p>
+            {ALGUMA_TAG ? (
+              <>
+                <p>
+                  Na primeira visita, um aviso pergunta se podemos medir sua
+                  navegação. <Forte>Antes da sua resposta, nenhum cookie
+                  de medição ou de anúncio é gravado</Forte>, e quem recusa
+                  usa o site exatamente igual.
+                </p>
+                <p>
+                  Se você aceitar, carregamos as ferramentas de{" "}
+                  <Forte>{EMPRESAS_DE_MEDICAO.join(" e ")}</Forte>. Elas
+                  gravam cookies próprios para contar visitas, saber qual
+                  anúncio trouxe você e mostrar nossos imóveis de novo em
+                  anúncios a quem já viu algum. Quando você clica no
+                  WhatsApp ou deixa contato no chat, avisamos a elas que
+                  houve um contato — <Forte>sem seu nome e sem seu
+                  telefone</Forte>.
+                </p>
+                <p>
+                  Sua resposta fica num cookie nosso por{" "}
+                  {MESES_CONSENTIMENTO} meses, para não perguntarmos a cada
+                  página. Mude quando quiser em{" "}
+                  <Forte>Preferências de cookies</Forte>, no rodapé: ao
+                  recusar, apagamos os cookies dessas ferramentas.
+                </p>
+              </>
+            ) : (
+              <p>
+                <Forte>Nenhuma página pública deste site usa cookies.</Forte> É
+                por isso que você não vê banner pedindo permissão — não há nada a
+                permitir.
+              </p>
+            )}
             <p>
               Seus imóveis favoritos e a preferência de tema ficam guardados{" "}
               <Forte>no seu próprio navegador</Forte> e nunca chegam até nós.
@@ -240,8 +309,20 @@ export default function PrivacidadePage() {
 
           <Secao id="pp-compartilhamento" titulo="Com quem compartilhamos">
             <p>
-              Com ninguém para fins de publicidade. Apenas com as empresas que
-              fazem o site funcionar, e só no que elas precisam:{" "}
+              {ALGUMA_TAG ? (
+                <>
+                  Para publicidade, só com{" "}
+                  <Forte>{EMPRESAS_DE_MEDICAO.join(" e ")}</Forte>, e só se
+                  você aceitar os cookies (acima). Fora isso, apenas com as
+                  empresas que fazem o site funcionar, e só no que elas
+                  precisam:{" "}
+                </>
+              ) : (
+                <>
+                  Com ninguém para fins de publicidade. Apenas com as empresas
+                  que fazem o site funcionar, e só no que elas precisam:{" "}
+                </>
+              )}
               <Forte>Vercel</Forte> (hospedagem), <Forte>Neon</Forte> (banco de
               dados), <Forte>Supabase</Forte> (fotos e vídeos),{" "}
               <Forte>Resend</Forte> (aviso por e-mail quando você deixa contato)

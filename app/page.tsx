@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Hero from "@/components/Hero";
 import PropertyCard from "@/components/PropertyCard";
@@ -12,6 +13,12 @@ import { toPublicPropertyDTOList } from "@/lib/dto";
 
 // ISR: home servida do cache; admin invalida na hora via revalidatePath
 export const revalidate = 300;
+
+// Canonical da home: anúncios chegam com ?utm_…&gclid=… e cada
+// combinação seria, para o Google, uma página diferente.
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default async function HomePage() {
   let destaques = await prisma.property
@@ -40,9 +47,13 @@ export default async function HomePage() {
       .catch(() => []);
   }
 
+  const totalImoveis = await prisma.property
+    .count({ where: { status: "ATIVO" } })
+    .catch(() => undefined);
+
   return (
     <main>
-      <Hero />
+      <Hero totalImoveis={totalImoveis} />
 
       {destaques.length > 0 && (
         <section

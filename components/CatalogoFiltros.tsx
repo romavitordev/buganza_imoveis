@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { medirBusca } from "@/lib/medicao";
 import { ArrowUpDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { TIPO_LABEL, TRANSACAO_LABEL } from "@/lib/labels";
 import { previewPreco } from "@/lib/preco";
@@ -109,7 +110,10 @@ export default function CatalogoFiltros({
         precoMax: precoMax.trim() || undefined,
       });
       // só navega se algo realmente mudou em relação ao que já está na URL
-      if (destino !== montarUrl(filtros, {})) router.push(destino);
+      if (destino !== montarUrl(filtros, {})) {
+        if (busca.trim()) medirBusca({ termo: busca.trim() });
+        router.push(destino);
+      }
     }, 500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
