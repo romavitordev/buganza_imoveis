@@ -239,6 +239,9 @@ Todas têm plano gratuito. Use o e-mail da 0.2 em todas.
       ```bash
       DATABASE_URL="<url do Neon>" npm run db:push
       ```
+      > Feito assim em setembro. Desde dezembro/2026 o caminho é
+      > `npm run db:migrate`; o banco atual precisa, uma vez, marcar a
+      > `0_init` como aplicada (DEPLOY.md, "Migrações do banco").
       > **Obrigatório.** O banco novo não tem as tabelas do chat
       > (`ChatPergunta`, `ChatConhecimento`) nem os campos da 2FA.
 

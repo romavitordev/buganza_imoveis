@@ -1,6 +1,6 @@
 # Marcelo Imóveis
 
-Catálogo imobiliário completo da **Marcelo Imóveis** (Sorocaba/SP · CRECI 118.400-F), construído com Next.js 14 (App Router), TypeScript, Tailwind CSS e Prisma.
+Catálogo imobiliário completo da **Marcelo Imóveis** (Sorocaba/SP · CRECI 118.400-F), construído com Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS e Prisma.
 
 > O nome da marca mora em [lib/marca.ts](lib/marca.ts) e o site inteiro
 > lê de lá — inclusive títulos, e-mails e o emissor do QR da 2FA. Os
@@ -12,12 +12,16 @@ Catálogo imobiliário completo da **Marcelo Imóveis** (Sorocaba/SP · CRECI 11
 
 | Camada | Tecnologia |
 | --- | --- |
-| Framework | Next.js 14 (App Router) + TypeScript |
-| Estilo | Tailwind CSS + Inter (300–600) |
+| Framework | Next.js 15.5 (App Router) + React 19 + TypeScript |
+| Estilo | Tailwind CSS + Inter variável (300–600) |
 | Banco | PostgreSQL (Neon) via Prisma |
 | Fotos | Supabase Storage (bucket público `imoveis`) |
 | Auth admin | JWT (jose) em cookie httpOnly `bz_admin`, 8h |
 | Ícones | lucide-react |
+| Aviso de lead | Resend (e-mail) |
+| Rate limit | Upstash Redis |
+| Medição (opcional) | GA4, Google Ads e Meta Pixel + Conversions API, só com consentimento |
+| CI e rotinas | GitHub Actions: CI, monitor, backup e retenção |
 
 ## Rodando localmente
 
@@ -54,8 +58,8 @@ cp .env.example .env
 
 ```bash
 npm install
-npm run db:push   # cria as tabelas
-npm run db:demo   # cria o admin + 3 imóveis de exemplo
+npm run db:migrate   # cria as tabelas (migrações de prisma/migrations)
+npm run db:demo      # cria o admin + 3 imóveis de exemplo
 ```
 
 > **Por que `db:demo` e não `db:seed`?** O `db:seed` cria **só o
@@ -72,6 +76,12 @@ npm run db:demo   # cria o admin + 3 imóveis de exemplo
 > de exemplo já aponta para ele. Deixe rodando em um terminal separado.
 
 (`npm run db:reset` zera o banco e recria os imóveis de exemplo.)
+
+> **Mudou o `schema.prisma`?** Rode `npm run db:nova-migracao -- --name
+> descricao-curta` e mande a pasta criada em `prisma/migrations` no mesmo
+> commit. O CI falha se o schema mudar sem migração. O `db:push` continua
+> valendo só para experimentar no banco local. Produção: ver
+> [DEPLOY.md](DEPLOY.md#migrações-do-banco-prisma-migrate).
 
 > **"Can't reach database server"?** O Postgres local caiu. Suba de novo
 > com `npm run db:local`. Se ele reclamar que a porta 5502 está ocupada,
@@ -133,7 +143,38 @@ redirecionando para o login.
 Outras defesas: CSP e cabeçalhos de segurança em
 [next.config.mjs](next.config.mjs); rate limit nos endpoints públicos que
 escrevem no banco (leads, contato, chatbot, tracking); 2FA opcional
-(TOTP); sessão em cookie httpOnly assinado.
+(TOTP), com aviso no painel enquanto estiver desligada; sessão em cookie
+httpOnly assinado.
+
+## LGPD, consentimento e medição
+
+- **Contato no chat:** só é gravado com a caixa "Autorizo…" marcada; o
+  `/api/leads` confere isso no servidor.
+- **Cookies:** sem nenhuma tag configurada, o site não grava cookie de
+  medição, não mostra banner, e a [política](app/privacidade/page.tsx) diz
+  exatamente isso. Preenchendo as variáveis de medição do
+  [.env.example](.env.example), entra o banner
+  ([components/Medicao.tsx](components/Medicao.tsx)); nada carrega antes do
+  "Aceitar", e a política passa a descrever Google e Meta sozinha.
+- **Eventos:** clique no WhatsApp, lead, imóvel visto e busca. Os dois
+  primeiros também saem do servidor para a Meta (Conversions API, mesmo
+  `event_id` do Pixel), **sem nome nem telefone**.
+- **Origem do lead:** a campanha que trouxe a pessoa
+  ("chat · google / cpc / campanha") aparece no painel e no e-mail;
+  `gclid`/`fbclid` só com consentimento.
+- **Retenção:** [scripts/retencao.mjs](scripts/retencao.mjs) apaga o que
+  passou dos prazos da política, todo mês, pelo GitHub Actions.
+
+## SEO
+
+- Canonical em todas as páginas públicas; `buganza-imoveis.vercel.app`
+  redireciona para o domínio oficial, e as prévias de branch saem com
+  `noindex`.
+- **Páginas por intenção** (`/comprar`, `/alugar`, `/comprar/casas`,
+  `/alugar/bairro/campolim`…), definidas em [lib/seo.ts](lib/seo.ts): só
+  existem com imóvel ativo e só pedem indexação com 2 ou mais.
+- JSON-LD da imobiliária, de cada anúncio, de lista e de breadcrumb;
+  sitemap com as fotos.
 
 ## Como o conteúdo chega ao visitante (cache)
 
@@ -151,6 +192,19 @@ pela Vercel, então o limite de 4,5 MB de body não se aplica (essencial para
 vídeos de até 50 MB). Sem Supabase configurado (dev), cai automaticamente
 no upload via servidor para `public/uploads`.
 
+## Operação (GitHub Actions)
+
+| Workflow | Quando | O quê |
+| --- | --- | --- |
+| [ci.yml](.github/workflows/ci.yml) | cada push e PR | lint, tipos, testes, build e migrações num Postgres limpo |
+| [monitor.yml](.github/workflows/monitor.yml) | a cada 15 min | `/api/health` (banco **e** uma foto) e o domínio sem www; abre e fecha uma issue `monitor` |
+| [backup.yml](.github/workflows/backup.yml) | segundas | `pg_dump` cifrado (o repositório é público) **e** teste de restauração |
+| [retencao.yml](.github/workflows/retencao.yml) | dia 1 | limpeza LGPD |
+
+Backup e retenção só rodam depois de cadastrados os segredos descritos
+no topo de cada arquivo. Para testar o aviso de lead sem passar pelo
+chat: *painel → Minha conta → Mandar e-mail de teste*.
+
 ## Situação atual
 
 No ar em <https://www.marceloimoveissorocaba.com.br> desde 13/09/2026,
@@ -160,18 +214,22 @@ com os 7 imóveis reais ativos. **O que falta para o lançamento oficial
 cada plataforma, em [CUSTOS-PLATAFORMAS.txt](CUSTOS-PLATAFORMAS.txt).
 
 > Em 07/12/2026 as fotos estavam fora do ar (projeto da Supabase
-> pausado) e o endereço sem `www` sem certificado. Ver L.1 e L.2.
+> pausado) e o endereço sem `www` sem certificado. Ver L.1 e L.2. Depois
+> que o PR #2 entrar, o monitor abre uma issue enquanto isso durar.
 
 ## Deploy na Vercel
 
 1. Suba o repositório para o GitHub e importe na [Vercel](https://vercel.com)
 2. Em **Settings → Environment Variables**, cadastre todas as variáveis do `.env` (com os valores de produção)
 3. Faça o deploy — o build roda `prisma generate` automaticamente via `postinstall`
-4. Rode as migrações/seed apontando para o banco de produção:
+4. Rode as migrações/seed apontando para o banco de produção (URL
+   **direta** do Neon):
    ```bash
-   DATABASE_URL="<url do Neon>" npm run db:push
+   DATABASE_URL="<url do Neon>" npm run db:migrate
    DATABASE_URL="<url do Neon>" ADMIN_EMAIL=... ADMIN_PASSWORD=... npm run db:seed
    ```
+   > O banco que já existe foi criado com `db:push`: antes do primeiro
+   > `db:migrate` nele, marque a `0_init` como aplicada (DEPLOY.md).
    > Em produção use `db:seed`, nunca `db:demo`: o catálogo tem que
    > nascer vazio. Ver [CHECKLIST-DEPLOY.md](CHECKLIST-DEPLOY.md).
 
@@ -182,14 +240,18 @@ app/
   page.tsx                 # Home — hero + destaques
   imoveis/                 # Catálogo com filtros (tipo/transação/cidade)
   imoveis/[slug]/          # Detalhe com galeria + CTA WhatsApp
+  comprar/ alugar/         # Páginas por intenção (SEO), ver lib/seo.ts
   painel-mis/              # Painel protegido (login, dashboard, CRUD)
-  privacidade/             # Política de privacidade (LGPD)
+  privacidade/ termos/     # Política de privacidade (LGPD) e Termos de Uso
   api/
     properties/            # PÚBLICA — só ATIVOS, via DTO (sem preço interno)
+    contato/ leads/        # WhatsApp e "deixar contato" (+ Conversions API)
+    health/                # Banco e fotos, para o monitor
     admin/                 # CRUD + auth (middleware E guarda no handler)
-components/                # Hero, cena SVG, cards, galeria, admin
-lib/                       # prisma, session (jose), dto, storage, whatsapp…
-prisma/                    # schema + seed
+components/                # Hero, cena SVG, cards, galeria, chat, medição, admin
+lib/                       # prisma, session, dto, seo, consentimento, storage…
+prisma/                    # schema, migrações versionadas e seed
+.github/workflows/         # CI, monitor, backup e retenção
 middleware.ts              # 1ª camada: protege /painel-mis e /api/admin
 tests/                     # Vitest — inclui as duas regras de negócio
 scripts/                   # banco local, seed de demonstração, limpeza

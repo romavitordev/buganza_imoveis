@@ -11,9 +11,11 @@ brecha.
 1. Crie um projeto gratuito em [neon.tech](https://neon.tech).
 2. Copie a *connection string* (formato
    `postgresql://user:senha@host.neon.tech/buganza?sslmode=require`).
-3. Rode as tabelas + o admin apontando para o banco de produção:
+3. Rode as tabelas + o admin apontando para o banco de produção (banco
+   **novo**; o que já está no ar segue a seção "Migrações do banco" no
+   fim deste arquivo):
    ```bash
-   DATABASE_URL="<url do Neon>" npm run db:push
+   DATABASE_URL="<url do Neon>" npm run db:migrate
    DATABASE_URL="<url do Neon>" ADMIN_EMAIL="..." ADMIN_PASSWORD="<senha forte>" npm run db:seed
    ```
 
