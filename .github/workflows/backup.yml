@@ -11,6 +11,11 @@
 #
 # Restaurar:
 #   gpg --decrypt backup-AAAA-MM-DD.sql.gz.gpg | gunzip | psql "<url do banco novo>"
+#
+# Backup que nunca foi restaurado não é backup: toda semana o job
+# restaura o próprio arquivo num Postgres descartável e confere que os
+# imóveis e as fotos voltaram. Se a restauração falhar, o job fica
+# vermelho e o GitHub avisa por e-mail.
 name: Backup do banco
 
 on:
@@ -25,6 +30,19 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      restauracao:
+        image: postgres:17
+        env:
+          POSTGRES_USER: teste
+          POSTGRES_PASSWORD: teste
+          POSTGRES_DB: restauracao
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U teste"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
@@ -60,6 +78,22 @@ jobs:
                   --passphrase-fd 3 3<<<"$BACKUP_PASSPHRASE" -o "$ARQUIVO"
           ls -lh "$ARQUIVO"
           echo "ARQUIVO=$ARQUIVO" >> "$GITHUB_ENV"
+
+      - name: Testar a restauração
+        if: steps.segredos.outputs.ok == 'true'
+        run: |
+          set -o pipefail
+          export PGPASSWORD=teste
+          gpg --batch --decrypt --passphrase-fd 3 3<<<"$BACKUP_PASSPHRASE" "$ARQUIVO" \
+            | gunzip \
+            | /usr/lib/postgresql/17/bin/psql -v ON_ERROR_STOP=1 -q -h 127.0.0.1 -U teste -d restauracao >/dev/null
+          imoveis=$(/usr/lib/postgresql/17/bin/psql -tA -h 127.0.0.1 -U teste -d restauracao -c 'SELECT count(*) FROM "Property"')
+          fotos=$(/usr/lib/postgresql/17/bin/psql -tA -h 127.0.0.1 -U teste -d restauracao -c 'SELECT count(*) FROM "PropertyPhoto"')
+          echo "Restaurado: $imoveis imóveis, $fotos fotos."
+          if [ "$imoveis" -lt 1 ]; then
+            echo "::error::O backup restaurou sem nenhum imóvel."
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@v5
         if: steps.segredos.outputs.ok == 'true'

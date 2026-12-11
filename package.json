@@ -12,6 +12,8 @@
     "test": "vitest run",
     "db:local": "node scripts/local-db.mjs",
     "db:push": "prisma db push",
+    "db:migrate": "prisma migrate deploy",
+    "db:nova-migracao": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:reset": "prisma db push --force-reset && node scripts/seed-demo.mjs",
     "db:demo": "node scripts/seed-demo.mjs",

@@ -220,3 +220,41 @@ Depois que o site estiver no ar, confirme (numa aba anônima, deslogado):
   `robots.txt` — listá-lo lá entregaria de bandeja o que a troca tirou
   de vista. O `noindex` de `app/painel-mis/layout.tsx` é quem impede a
   indexação, inclusive da página de login.
+
+---
+
+## Migrações do banco (`prisma migrate`)
+
+Até dezembro de 2026 o schema ia para o banco com `prisma db push`, sem
+histórico. Agora as mudanças ficam versionadas em `prisma/migrations/`,
+e o CI confere que elas recriam exatamente o `schema.prisma`.
+
+### Uma vez só: marcar o banco de produção como já migrado
+
+O Neon foi criado pelo `db push` com o mesmo schema da migração
+`0_init`. Ele não precisa (e não deve) rodar o SQL de novo, só registrar
+que aquela migração já está aplicada. Com a URL **direta** do Neon:
+
+```bash
+# 1. Conferir que o banco bate com o schema: a saída tem que ser vazia
+#    ("No difference detected" ou nada)
+DATABASE_URL="<url direta>" npx prisma migrate diff \
+  --from-url "<url direta>" --to-schema-datamodel prisma/schema.prisma
+
+# 2. Registrar a 0_init como aplicada
+DATABASE_URL="<url direta>" DIRECT_URL="<url direta>" \
+  npx prisma migrate resolve --applied 0_init
+```
+
+Se o passo 1 mostrar diferença, **pare**: o banco de produção divergiu
+do código, e isso precisa ser entendido antes de qualquer coisa.
+
+### Daqui para frente
+
+- Mudou o `schema.prisma`? No seu computador, com o banco local:
+  `npm run db:nova-migracao -- --name descricao-curta`. Isso cria a
+  pasta da migração; ela vai no mesmo commit da mudança.
+- Em produção, antes do deploy que usa a mudança:
+  `DATABASE_URL="<url direta>" npm run db:migrate`.
+- `npm run db:push` continua existindo só para o banco local de
+  desenvolvimento. **Não use em produção.**
