@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronDown, MessageCircle, Search } from "lucide-react";
+import { ChevronDown, MessageCircle } from "lucide-react";
 import CityScene from "@/components/CityScene";
 import SiteNav from "@/components/SiteNav";
 import { CIDADE_UF, MARCA } from "@/lib/marca";
@@ -12,9 +12,12 @@ import { linkWhatsAppGeral } from "@/lib/whatsapp";
  *
  * Dez/2026: a primeira tela dizia o slogan, mas não O QUE nem ONDE — e
  * é tudo o que quem chega de um anúncio lê antes de decidir ficar.
- * Ganhou a linha "Imóveis à venda e para alugar em Sorocaba", o total
- * de imóveis no ar e uma busca rápida que já cai no catálogo filtrado.
- * A busca é um <form method="get"> puro: funciona sem JavaScript.
+ * Ganhou a linha "Imóveis à venda e para alugar em Sorocaba" e o total
+ * de imóveis no botão.
+ *
+ * SEM busca aqui: a navbar da home já tem uma (components/NavBusca.tsx,
+ * atalho "/"). Uma segunda caixa na mesma tela fazia o visitante
+ * perguntar qual das duas usar.
  */
 export default function Hero({ totalImoveis }: { totalImoveis?: number }) {
   const whatsappHref = linkWhatsAppGeral();
@@ -46,42 +49,6 @@ export default function Hero({ totalImoveis }: { totalImoveis?: number }) {
               <span className="bz-line-inner">Sem Complicação.</span>
             </span>
           </h1>
-
-          <form
-            action="/imoveis"
-            method="get"
-            role="search"
-            aria-label="Buscar imóveis"
-            className="bz-busca bz-anim bz-btns-anim"
-          >
-            <fieldset className="bz-busca-tipo">
-              <legend className="sr-only">Quero</legend>
-              <label>
-                <input type="radio" name="transacao" value="VENDA" defaultChecked />
-                <span>Comprar</span>
-              </label>
-              <label>
-                <input type="radio" name="transacao" value="LOCACAO" />
-                <span>Alugar</span>
-              </label>
-            </fieldset>
-            <div className="bz-busca-campo">
-              <label htmlFor="busca-hero" className="sr-only">
-                Bairro ou tipo de imóvel
-              </label>
-              <input
-                id="busca-hero"
-                name="q"
-                type="search"
-                placeholder="Bairro, condomínio ou tipo"
-                autoComplete="off"
-                maxLength={80}
-              />
-              <button type="submit" aria-label="Buscar">
-                <Search size={16} strokeWidth={2.5} aria-hidden="true" />
-              </button>
-            </div>
-          </form>
 
           <div className="bz-btn-row bz-anim bz-btns-anim">
             <a
