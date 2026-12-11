@@ -165,6 +165,23 @@ httpOnly assinado.
 - **Retenção:** [scripts/retencao.mjs](scripts/retencao.mjs) apaga o que
   passou dos prazos da política, todo mês, pelo GitHub Actions.
 
+## Captação e conversão
+
+- **`/anunciar`**: página para proprietários, com formulário de
+  avaliação. A faixa de proprietários da home e o rodapé levam para lá.
+- **"Me avise quando aparecer"** no catálogo e nas páginas por
+  intenção: vira um lead com o perfil procurado.
+- Chat, captação e aviso usam o mesmo envio
+  ([lib/enviar-lead.ts](lib/enviar-lead.ts)), e o canal fica na origem do
+  lead (`chat`, `anunciar`, `alerta`).
+- **Placa com QR code**: no painel, cada imóvel tem "Baixar QR (PNG)",
+  que aponta para `/p/MIS-0001?utm_source=placa`. O código nunca muda,
+  então a placa impressa vale mesmo se o título do anúncio mudar.
+- **Página do imóvel**: total mensal no aluguel (aluguel + condomínio +
+  IPTU/12) e simulador de financiamento (Price, juros editáveis,
+  marcado como simulação) — [lib/financiamento.ts](lib/financiamento.ts).
+- Selo **"Novo"** nos 15 primeiros dias, pela data de cadastro.
+
 ## SEO
 
 - Canonical em todas as páginas públicas; `buganza-imoveis.vercel.app`
@@ -241,6 +258,8 @@ app/
   imoveis/                 # Catálogo com filtros (tipo/transação/cidade)
   imoveis/[slug]/          # Detalhe com galeria + CTA WhatsApp
   comprar/ alugar/         # Páginas por intenção (SEO), ver lib/seo.ts
+  anunciar/                # Captação: proprietário pede avaliação
+  p/[codigo]/              # Link curto e permanente (placa, anúncios): /p/MIS-0001
   painel-mis/              # Painel protegido (login, dashboard, CRUD)
   privacidade/ termos/     # Política de privacidade (LGPD) e Termos de Uso
   api/
