@@ -55,6 +55,8 @@ export interface PublicPropertyDTO {
   comodidades: string[];
   /** Vídeo do imóvel — exibido só no detalhe, nunca como capa. */
   videoUrl: string | null;
+  /** Data em que o anúncio entrou (ISO) — só para o selo "Novo". */
+  publicadoEm: string;
   fotos: PublicPhotoDTO[];
 }
 
@@ -86,6 +88,7 @@ export function toPublicPropertyDTO(
     iptuAnual: property.iptuAnual?.toString() ?? null,
     comodidades: property.comodidades ?? [],
     videoUrl: property.videoUrl,
+    publicadoEm: property.criadoEm.toISOString(),
     fotos: property.fotos
       .slice()
       .sort((a, b) => a.ordem - b.ordem)

@@ -20,6 +20,7 @@ import { linkWhatsAppGeral } from "@/lib/whatsapp";
 import { normalizarPreco } from "@/lib/preco";
 import { MARCA } from "@/lib/marca";
 import { MINIMO_PARA_INDEXAR, paginasDeIntencao, rotuloDaPagina } from "@/lib/seo";
+import FormLead from "@/components/FormLead";
 
 // A página lê searchParams (filtros/busca/ordenação) — renderização dinâmica
 export const dynamic = "force-dynamic";
@@ -421,6 +422,25 @@ export default async function ImoveisPage({
             </a>
           </div>
         )}
+
+        {/* "ME AVISE QUANDO APARECER": quem não achou o imóvel deixa o
+            perfil e o WhatsApp, e vira uma lista própria de compradores
+            para oferecer cada imóvel novo antes de anunciar. */}
+        <section
+          aria-labelledby="alerta-titulo"
+          className="mx-auto mt-16 max-w-2xl"
+        >
+          <h2 id="alerta-titulo" className="text-2xl tracking-tight">
+            {imoveis.length > 0
+              ? "Não achou o imóvel certo?"
+              : "Quer ser avisado quando aparecer?"}
+          </h2>
+          <p className="mb-5 mt-2 text-[15px] text-secundario">
+            Conte o que você procura. Nem todo imóvel chega a ser
+            publicado, e quem deixa o perfil fica sabendo primeiro.
+          </p>
+          <FormLead variante="alerta" sugestao={q} />
+        </section>
 
         {buscasFrequentes.length > 0 && (
           <section aria-labelledby="buscas-frequentes" className="mt-20">

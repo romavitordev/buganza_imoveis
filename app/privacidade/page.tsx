@@ -208,8 +208,8 @@ export default function PrivacidadePage() {
               </div>
 
               <Linha
-                dado="Nome e WhatsApp que você deixa"
-                finalidade="Retornar o contato sobre o imóvel que você perguntou"
+                dado="Nome e WhatsApp que você deixa (no chat, no aviso de imóvel ou no pedido de avaliação)"
+                finalidade="Retornar o contato: sobre o imóvel que você perguntou, para avisar quando aparecer o que você procura ou para combinar a avaliação do seu imóvel"
                 base="Seu consentimento"
                 prazo="24 meses"
               />

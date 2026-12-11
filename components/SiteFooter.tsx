@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Facebook, Instagram, Mail, MessageCircle } from "lucide-react";
 import { BrandMark } from "@/components/SiteNav";
 import { LinkPreferenciasCookies } from "@/components/Medicao";
-import { linkWhatsAppGeral, linkWhatsAppAnunciar } from "@/lib/whatsapp";
+import { linkWhatsAppGeral } from "@/lib/whatsapp";
 import {
   CIDADE_UF,
   CREDITO,
@@ -124,10 +124,8 @@ export default function SiteFooter() {
             Anuncie seu imóvel com a gente — você só paga na conclusão do
             negócio.
           </p>
-          <a
-            href={linkWhatsAppAnunciar()}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href="/anunciar"
             /* px menor no celular: dividindo a linha com a Navegação, a
                coluna tem ~160px e o botão com px-5 encostava nas bordas. */
             className="inline-flex w-fit items-center gap-2 whitespace-nowrap rounded-pill bg-black px-4 py-2.5 text-[12px] font-medium text-white transition-transform duration-200 ease-premium hover:-translate-y-0.5 md:px-5"
@@ -138,7 +136,7 @@ export default function SiteFooter() {
               aria-hidden="true"
             />
             Anunciar imóvel
-          </a>
+          </Link>
         </div>
         {/* Atendimento — a fileira inteira no celular.
             O e-mail tem 32 caracteres e não cabe em meia tela de 375px.

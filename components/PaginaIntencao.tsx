@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 import PropertyCard from "@/components/PropertyCard";
+import FormLead from "@/components/FormLead";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import { formatarPreco } from "@/lib/format";
@@ -186,10 +187,12 @@ export default async function PaginaIntencao({
             <h2 className="text-xl tracking-tight md:text-2xl">
               Não encontrou o que procura?
             </h2>
-            <p className="mt-2 max-w-2xl text-[15px] text-secundario">
+            <p className="mb-5 mt-2 max-w-2xl text-[15px] text-secundario">
               Nem todo imóvel que temos está publicado. Conte o que você
               procura e a gente avisa quando aparecer.
             </p>
+            <FormLead variante="alerta" />
+            <p className="mt-4 text-[13px] text-secundario">Ou, se preferir:</p>
             <a
               href={linkWhatsAppGeral()}
               target="_blank"

@@ -27,6 +27,10 @@ export default function PropertyCard({
   prioridade,
 }: PropertyCardProps) {
   const capa = capaDoImovel(imovel);
+  // Selo "Novo" nos primeiros 15 dias, pela data real de cadastro. Nada
+  // de "visto por 12 pessoas hoje": urgência inventada queima confiança.
+  const novo =
+    Date.now() - new Date(imovel.publicadoEm).getTime() < 15 * 24 * 60 * 60 * 1000;
   const preco = precoPrincipal(imovel);
   const precoExtra = precoSecundario(imovel);
 
@@ -88,6 +92,11 @@ export default function PropertyCard({
           {" · "}
           {TRANSACAO_LABEL[imovel.transacao]}
         </span>
+        {novo && (
+          <span className="absolute bottom-3 left-3 rounded-pill bg-dourado px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-preto-puro">
+            Novo
+          </span>
+        )}
       </Link>
 
       <div className="flex flex-1 flex-col gap-2 p-5">

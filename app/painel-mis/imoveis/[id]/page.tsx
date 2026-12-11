@@ -7,6 +7,7 @@ import PhotoManager from "@/components/admin/PhotoManager";
 import QualidadeAnuncio from "@/components/admin/QualidadeAnuncio";
 import VideoManager from "@/components/admin/VideoManager";
 import { MARCA } from "@/lib/marca";
+import { QrCode } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +73,29 @@ export default async function EditarImovelPage({
     <main className="mx-auto flex max-w-3xl flex-col gap-12 px-4 py-10 md:px-8">
       <PropertyForm property={property} />
       <QualidadeAnuncio property={property} />
+      <section
+        aria-labelledby="placa-titulo"
+        className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-black/10 p-5"
+      >
+        <div className="max-w-md">
+          <h2 id="placa-titulo" className="text-base font-medium tracking-tight">
+            QR code para a placa
+          </h2>
+          <p className="mt-1 text-[13px] text-secundario">
+            Leva direto a este imóvel pelo código {property.codigo}, que nunca
+            muda. Quem escanear e deixar contato aparece nos Leads com
+            origem &quot;placa&quot;. Imprima com pelo menos 10 cm de lado.
+          </p>
+        </div>
+        <a
+          href={`/api/admin/properties/${property.id}/qrcode`}
+          download
+          className="inline-flex items-center gap-2 rounded-pill bg-black px-5 py-2.5 text-[13px] font-medium text-white"
+        >
+          <QrCode size={15} aria-hidden="true" />
+          Baixar QR (PNG)
+        </a>
+      </section>
       <hr className="border-black/10" />
       <PhotoManager propertyId={property.id} fotosIniciais={property.fotos} />
       <hr className="border-black/10" />
