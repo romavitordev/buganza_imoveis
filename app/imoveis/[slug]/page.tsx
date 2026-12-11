@@ -33,6 +33,8 @@ import {
 } from "@/lib/format";
 import { MARCA } from "@/lib/marca";
 import { descricaoSeoImovel, tituloSeoImovel } from "@/lib/seo";
+import { custoMensal } from "@/lib/financiamento";
+import SimuladorFinanciamento from "@/components/SimuladorFinanciamento";
 
 // ISR por slug: gerada sob demanda e servida do cache; mutações no admin
 // invalidam via revalidatePath (lib/revalidate.ts)
@@ -198,6 +200,24 @@ export default async function ImovelPage({ params }: PageProps) {
       ? `IPTU ${formatarPreco(imovel.iptuAnual)}/ano`
       : null,
   ].filter(Boolean);
+
+  // A conta que o cliente faz de cabeça: quanto sai por mês, de verdade.
+  // Aluguel + condomínio + IPTU/12 na locação; só os fixos na venda.
+  const numero = (v: string | null) => (v ? Number(v) : null);
+  const totalLocacao = imovel.precoLocacao
+    ? custoMensal({
+        aluguel: numero(imovel.precoLocacao),
+        condominio: numero(imovel.condominioMensal),
+        iptuAnual: numero(imovel.iptuAnual),
+      })
+    : null;
+  const fixosVenda =
+    imovel.precoVenda && !imovel.precoLocacao
+      ? custoMensal({
+          condominio: numero(imovel.condominioMensal),
+          iptuAnual: numero(imovel.iptuAnual),
+        })
+      : null;
 
   // Só os números do imóvel — tipo/transação/localização vivem no cabeçalho
   const caracteristicas = [
@@ -418,9 +438,29 @@ export default async function ImovelPage({ params }: PageProps) {
             </div>
 
             {custos.length > 0 && (
-              <p className="mt-3 border-t border-black/8 pt-3 text-[12px] text-secundario">
-                {custos.join(" · ")}
-              </p>
+              <div className="mt-3 border-t border-black/8 pt-3 text-[12px] text-secundario">
+                <p>{custos.join(" · ")}</p>
+                {totalLocacao && (
+                  <p className="mt-1">
+                    Total por mês no aluguel:{" "}
+                    <strong className="bz-num text-[14px] text-black">
+                      {formatarPreco(Math.round(totalLocacao))}
+                    </strong>
+                  </p>
+                )}
+                {fixosVenda && (
+                  <p className="mt-1">
+                    Custos fixos por mês:{" "}
+                    <strong className="bz-num text-[14px] text-black">
+                      {formatarPreco(Math.round(fixosVenda))}
+                    </strong>
+                  </p>
+                )}
+              </div>
+            )}
+
+            {imovel.precoVenda && Number(imovel.precoVenda) > 0 && (
+              <SimuladorFinanciamento preco={Number(imovel.precoVenda)} />
             )}
 
             <WhatsAppLink

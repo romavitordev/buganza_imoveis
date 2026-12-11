@@ -54,7 +54,7 @@ function CartaoDepoimento({
       className={`flex h-full flex-col gap-4 rounded-2xl border bg-white p-6 transition-all duration-500 ease-premium ${
         ativo
           ? "scale-100 border-black/25 opacity-100"
-          : "scale-[0.93] border-black/10 opacity-40"
+          : "scale-[0.93] border-black/10 opacity-70"
       }`}
     >
       <Quote

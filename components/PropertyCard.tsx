@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import FotoImovel from "@/components/FotoImovel";
 import {
   BedDouble,
   Bath,
@@ -67,9 +67,10 @@ export default function PropertyCard({
         aria-label={`Ver detalhes de ${imovel.titulo}`}
       >
         {capa ? (
-          <Image
+          <FotoImovel
             src={capa.url}
             alt={imovel.titulo}
+            rotulo={imovel.subtipo ? SUBTIPO_LABEL[imovel.subtipo] : TIPO_LABEL[imovel.tipo]}
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             priority={prioridade}

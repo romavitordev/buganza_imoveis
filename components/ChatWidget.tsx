@@ -738,7 +738,9 @@ export default function ChatWidget() {
           className="fixed right-5 bottom-5 z-[70] hidden items-center gap-2.5 rounded-pill bg-black px-6 py-4 text-[15px] font-medium text-white shadow-[0_10px_36px_rgba(0,0,0,0.28)] transition-transform duration-200 ease-premium hover:-translate-y-0.5 md:inline-flex"
         >
           <MessageCircle size={22} strokeWidth={2} aria-hidden="true" />
-          Suporte
+          {/* Era "Suporte", que soa como ajuda técnica. Para quem procura
+              imóvel, o convite é tirar dúvida. */}
+          Dúvidas?
         </button>
       )}
 

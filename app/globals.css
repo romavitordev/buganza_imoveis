@@ -364,7 +364,9 @@ textarea::placeholder {
      A emenda entre as duas zonas é desfocada (::after), então a torre
      se dissolve na superfície em vez de terminar num corte reto. */
   inset: 0 0 auto;
-  height: 54svh;
+  /* Era 54svh. Com a busca rápida no hero, o texto precisa de mais
+     altura embaixo; a cena encolhe para o conteúdo não subir nela. */
+  height: 44svh;
   align-items: flex-end;
   padding: 60px 0 0;
   /* Mesmo degradê do céu do SVG — sem faixas quando a cena é "meet" */
@@ -885,6 +887,83 @@ textarea::placeholder {
 
 .bz-btn-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
+/* ---------- o QUÊ e ONDE, acima do slogan ---------- */
+.bz-hero-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: rgb(var(--ink) / 0.75);
+  letter-spacing: 0.01em;
+}
+
+/* ---------- busca rápida do hero ----------
+   Uma pílula só: Comprar/Alugar à esquerda, texto, lupa. No celular a
+   escolha fica em cima e o campo embaixo, cada um na largura toda. */
+.bz-busca {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 560px;
+}
+.bz-busca-tipo {
+  display: inline-flex;
+  width: fit-content;
+  padding: 3px;
+  border: 1px solid rgb(var(--ink) / 0.2);
+  border-radius: 999px;
+  margin: 0;
+}
+.bz-busca-tipo label { position: relative; cursor: pointer; }
+.bz-busca-tipo input { position: absolute; opacity: 0; pointer-events: none; }
+.bz-busca-tipo span {
+  display: block;
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgb(var(--ink) / 0.75);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.bz-busca-tipo input:checked + span { background: rgb(var(--ink)); color: rgb(var(--paper)); }
+.bz-busca-tipo input:focus-visible + span { outline: 2px solid #C6A052; outline-offset: 2px; }
+.bz-busca-campo {
+  display: flex;
+  align-items: center;
+  border: 1px solid rgb(var(--ink) / 0.25);
+  border-radius: 999px;
+  background: rgb(var(--paper));
+  padding: 4px 4px 4px 18px;
+  transition: border-color 0.2s ease;
+}
+.bz-busca-campo:focus-within { border-color: rgb(var(--ink)); }
+.bz-busca-campo input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  font: inherit;
+  font-size: 15px;
+  color: rgb(var(--ink));
+  padding: 8px 0;
+}
+.bz-busca-campo input::placeholder { color: rgb(var(--ink) / 0.55); }
+.bz-busca-campo button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: rgb(var(--ink));
+  color: rgb(var(--paper));
+  border: 0;
+  cursor: pointer;
+  flex: none;
+}
+.bz-busca-campo button:focus-visible { outline: 2px solid #C6A052; outline-offset: 2px; }
+
 .bz-btn {
   display: inline-flex;
   align-items: center;
@@ -939,6 +1018,8 @@ textarea::placeholder {
     );
   }
   .bz-heading { font-size: clamp(3.2rem, 6.2vw, 6rem); }
+  .bz-busca { flex-direction: row; align-items: center; }
+  .bz-busca-campo { flex: 1; }
 }
 
 /* ---------- scroll hint do hero ---------- */

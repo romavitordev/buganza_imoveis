@@ -263,6 +263,41 @@ export default async function ImoveisPage({
           <h1 className="text-4xl tracking-tight md:text-5xl">Imóveis</h1>
         </header>
 
+        {/* Comprar / Alugar à vista, e não escondido dentro de "Filtros":
+            é a primeira decisão de quem chega ao catálogo. Mantém os
+            outros filtros da URL e volta para a primeira página. */}
+        <nav aria-label="Comprar ou alugar" className="mb-5 inline-flex rounded-pill border border-black/15 p-1">
+          {(
+            [
+              [undefined, "Todos"],
+              ["VENDA", "Comprar"],
+              ["LOCACAO", "Alugar"],
+            ] as const
+          ).map(([valor, rotulo]) => {
+            const params = new URLSearchParams();
+            for (const [chave, v] of Object.entries(searchParams)) {
+              if (typeof v === "string" && v && chave !== "transacao" && chave !== "pagina") {
+                params.set(chave, v);
+              }
+            }
+            if (valor) params.set("transacao", valor);
+            const ativo = transacao === valor;
+            const busca = params.toString();
+            return (
+              <Link
+                key={rotulo}
+                href={busca ? `/imoveis?${busca}` : "/imoveis"}
+                aria-current={ativo ? "page" : undefined}
+                className={`rounded-pill px-4 py-2 text-[13px] font-medium transition-colors ${
+                  ativo ? "bg-black text-white" : "text-secundario hover:text-black"
+                }`}
+              >
+                {rotulo}
+              </Link>
+            );
+          })}
+        </nav>
+
         <CatalogoFiltros
           filtros={filtros}
           cidades={cidades}

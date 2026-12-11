@@ -47,9 +47,13 @@ export default async function HomePage() {
       .catch(() => []);
   }
 
+  const totalImoveis = await prisma.property
+    .count({ where: { status: "ATIVO" } })
+    .catch(() => undefined);
+
   return (
     <main>
-      <Hero />
+      <Hero totalImoveis={totalImoveis} />
 
       {destaques.length > 0 && (
         <section
