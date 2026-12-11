@@ -26,6 +26,12 @@ brecha.
 > Sem Supabase, o upload cai em `public/uploads`, que **não funciona na
 > Vercel** (disco efêmero). Configure antes de subir fotos em produção.
 
+> ⚠️ **No plano gratuito a Supabase pausa o projeto por inatividade, e
+> ver as fotos não conta como atividade.** Foi o que derrubou as fotos
+> do site (constatado em 07/12/2026). Para um site comercial, use o
+> plano **Pro**. Passo a passo para restaurar no L.1 do
+> `INFORMACOES-PENDENTES.md`.
+
 ## 2.5 Aviso de lead por e-mail (Resend)
 
 O único lugar do site que gera "lead" é o **formulário do chat**

@@ -10,28 +10,36 @@ anterior. Os detalhes técnicos de cada item estão no **DEPLOY.md**.
 
 ## O que falta, em uma olhada
 
-**O código está pronto.** Nada na lista abaixo é programação — é
-decisão, conta em plataforma e texto que só os donos podem escrever.
+> **Atualizado em 11/12/2026** (PR #2: Next 15, SEO, medição,
+> monitor, migrações). Conferência do site no ar: 07/12/2026. A lista
+> completa, com o passo a passo e os pagamentos, está em
+> **[INFORMACOES-PENDENTES.md](INFORMACOES-PENDENTES.md)**: é lá que a
+> pendência mora. Aqui fica só o resumo.
+
+**O código está pronto.** Nada na lista abaixo é programação. É
+plataforma, pagamento, decisão e texto que só os donos podem escrever.
 
 | bloqueia | o quê | quem |
 | --- | --- | --- |
-| 🟠 agora | certificado do **apex** (sem `www`) sendo emitido — o `www` já está no ar | espera |
-| 🟠 depois | ativar a 2FA e testar o "deixar contato" de ponta a ponta | você |
-| 🟠 anúncio | transação e preço de **Santa Rosália** (único pausado) | donos |
-| 🟠 legal | confirmar a razão social — está em processo de mudança (2.6) | donos |
-| 🟠 legal | revisão da política de privacidade por advogado | você |
-| 🟡 estética | logotipo oficial em `public/logo.svg` | donos |
-| 🟢 depois | Search Console, Sentry, ensinar o chatbot | você |
+| 🔴 agora | **as fotos não carregam**: o projeto da Supabase saiu do ar (pausa do plano grátis) | você |
+| 🔴 agora | **`https://` sem `www` dá erro de certificado**: três meses depois, não é mais fila de emissão | você |
+| 🔴 lançar | **assinar a Vercel Pro** (o Hobby proíbe uso comercial) e a **Supabase Pro** | donos pagam |
+| 🟠 legal | confirmar a razão social: está em processo de mudança (2.6) | donos |
+| 🟠 legal | revisão da política de privacidade por advogado (2.7) | você |
+| 🟠 legal | revisão dos **Termos de Uso** (`/termos`) junto com a política (2.7) | você |
+| 🟠 depois | ativar a 2FA (4.5) e testar o "deixar contato" de ponta a ponta (4.2) | você |
+| 🟠 depois | marcar a migração `0_init` como aplicada no Neon, uma vez (DEPLOY.md) | você |
+| 🟠 anúncio | preço do **Barracão** e a transação do **Santa Rosália** | donos |
+| 🟢 depois | Search Console e Sentry; segredos do GitHub para backup e retenção | você |
 
 **Conteúdo: o site já tem o que precisa para existir.** Nome, CRECI,
-CNPJ, WhatsApp e e-mail são reais; os depoimentos são de três clientes
-de verdade; os 7 imóveis estão cadastrados com dados vindos dos donos.
-Nada de inventado está no ar.
+CNPJ, WhatsApp, e-mail, Instagram, Facebook e logotipo são reais; os
+depoimentos são de três clientes de verdade; os **7 imóveis estão
+ativos**. Nada de inventado está no ar.
 
-As **100 fotos** subiram e o site **está no ar** em
-<https://buganza-imoveis.vercel.app>. O que falta é o domínio próprio
-responder: os dois registros de DNS já estão salvos no Registro.br e
-aguardam a zona publicar. Nada abaixo depende de programação.
+O site **está no ar** em <https://www.marceloimoveissorocaba.com.br>
+desde 13/09/2026. O que separa isso de um lançamento oficial são as
+três linhas vermelhas acima.
 
 ---
 
@@ -257,9 +265,9 @@ Todas têm plano gratuito. Use o e-mail da 0.2 em todas.
       >
       > Sem o `--forcar-remoto`, ele se recusa a rodar e explica.
       >
-      > Vão 5 imóveis ATIVOS e 2 PAUSADOS (Santa Rosália e Fit Campolim,
-      > que estão sem transação e sem preço). Os pausados não aparecem no
-      > site — quando os dados chegarem, é editar e ativar no painel.
+      > Foram 5 imóveis ATIVOS e 2 PAUSADOS (Santa Rosália e Fit Campolim,
+      > sem transação e sem preço). Os dois receberam preço depois e
+      > **hoje os 7 estão ativos** (conferido na API em 07/12/2026).
 
 - [x] **3.6 — Deploy** ✅ no ar em <https://buganza-imoveis.vercel.app>
       O projeto foi criado sem disparar build (a Vercel só cria o deploy
@@ -287,11 +295,12 @@ Todas têm plano gratuito. Use o e-mail da 0.2 em todas.
       Responde 200 com certificado válido; `http://` redireciona para
       `https://`; sitemap e robots saem com o endereço próprio.
 
-      > O apex (sem `www`) já resolve para `76.76.21.21`, mas o
-      > certificado dele é emitido separadamente e pode levar alguns
-      > minutos a mais. Até lá, `https://marceloimoveissorocaba.com.br`
-      > falha na conexão e o `www` funciona normal — não é erro de
-      > configuração, é fila da emissão.
+      > ⚠️ **Apex (sem `www`) ainda com erro em 07/12/2026.** Ele resolve
+      > para `76.76.21.21`, mas o servidor entrega o certificado do `www`
+      > e o navegador recusa. Em setembro isso parecia fila de emissão;
+      > três meses depois não é. Não há CAA bloqueando: o problema está
+      > no domínio dentro da Vercel. Passo a passo no L.2 do
+      > INFORMACOES-PENDENTES.md.
       >
       > A publicação da zona no Registro.br demorou horas, não minutos:
       > os registros ficaram salvos no painel e ausentes da zona esse
@@ -328,8 +337,10 @@ Todas têm plano gratuito. Use o e-mail da 0.2 em todas.
 ## Fase 4 — Verificação (não pule)
 
 - [x] **4.1 — Site no ar** ✅ home, catálogo e página de imóvel em 200.
-      Os **6 ativos** aparecem e o Santa Rosália (pausado) não —
-      conferido no HTML publicado, não só no painel.
+      Em 13/09 eram 6 ativos; desde que o Santa Rosália recebeu preço,
+      **os 7 aparecem** (conferido na API pública em 07/12/2026).
+      > ⚠️ Em 07/12/2026 as **fotos não carregam**: o endereço da
+      > Supabase sumiu do DNS. Ver o L.1 do INFORMACOES-PENDENTES.md.
 - [ ] **4.2 — Testar o "deixar contato" do chat** → abra o chat no site,
       escolha deixar contato e envie. Duas coisas têm que acontecer: o
       registro aparecer em `/painel-mis/leads` **e** chegar o e-mail de aviso.
@@ -339,6 +350,10 @@ Todas têm plano gratuito. Use o e-mail da 0.2 em todas.
       >
       > Teste **clicando no link do WhatsApp dentro do e-mail**: é assim
       > que vocês vão responder no dia a dia.
+      >
+      > Para testar só o e-mail: *Minha conta → Aviso de lead por e-mail →
+      > Mandar e-mail de teste*. O painel diz por que falhou, se falhar
+      > (domínio não verificado no Resend, chave inválida, cota).
 - [x] **4.3 — WhatsApp** ✅ `/api/contato` redireciona para
       `wa.me/5515998036636`, e o número **não aparece** no HTML —
       prova de que o server-only está funcionando como projetado.
@@ -346,13 +361,14 @@ Todas têm plano gratuito. Use o e-mail da 0.2 em todas.
       login e `/api/admin/properties` devolve 401, deslogado.
       Cabeçalhos conferidos na resposta: CSP, HSTS, X-Frame-Options
       e X-Content-Type-Options.
-- [ ] **4.5 — Ativar a 2FA** em *Minha conta* (escaneie o QR).
+- [ ] **4.5 — Ativar a 2FA** em *Minha conta* (escaneie o QR). O painel
+      mostra um aviso amarelo até ela ser ativada.
       > Leia antes a seção do `AUTH_SECRET` no DEPLOY.md — trocá-lo
       > depois **derruba a 2FA**.
-- [ ] **4.6 — Conferir os 7 imóveis** que subiram no 3.5: preço, bairro
-      e área de cada um, e se as fotos ficaram na ordem certa.
-      Confirme também que **Santa Rosália e Fit Campolim NÃO aparecem**
-      no catálogo público — eles devem estar só no painel, pausados.
+- [ ] **4.6 — Conferir os 7 imóveis**: preço, bairro e área de cada um,
+      e se as fotos ficaram na ordem certa (depois que voltarem, ver o L.1).
+      Os 7 estão ativos. Pendentes: o Barracão sem valor de aluguel e o
+      Santa Rosália com aluguel cadastrado mas transação só *Venda*.
 - [ ] **4.7 — Testar no celular** (a maior parte do tráfego vem de lá).
 
 ---
@@ -378,12 +394,12 @@ recolore o site inteiro de uma vez).
 
 ### O arquivo do logotipo
 
-- [ ] Colocar o logotipo oficial em **`public/logo.svg`**
-
-É ele que a navbar e o rodapé usam. Enquanto o arquivo não existe, entra
-um monograma desenhado em SVG como rede de segurança (aproximado, não é a
-marca). Se o arquivo for PNG em vez de SVG, mude `ARQUIVO_LOGO` no topo de
-`components/SiteNav.tsx`. Prefira SVG: fica nítido em qualquer tela.
+- [x] **Logotipo oficial no ar** ✅ desde agosto/2026
+      `public/logo.png` (tema claro) e `public/logo-escuro.png` (tema
+      escuro), lidos por `ARQUIVO_LOGO` e `ARQUIVO_LOGO_ESCURO` no topo
+      de `components/SiteNav.tsx`. Trocar o logotipo é substituir o
+      arquivo. Se um dia vier em SVG, é só apontar essas constantes para
+      ele: fica nítido em qualquer tela.
 
 **Ainda precisa mexer à mão em:**
 - [ ] `app/icon.svg` — o favicon (desenho próprio, marinho + dourado)
@@ -403,14 +419,27 @@ marca). Se o arquivo for PNG em vez de SVG, mude `ARQUIVO_LOGO` no topo de
 
 ## Depois que estiver no ar
 
-- [ ] Cadastrar o site no **Google Search Console** (indexação)
+- [ ] **Pagar as plataformas**: Vercel Pro e Supabase Pro. Valores e
+      motivos no L.3 do INFORMACOES-PENDENTES.md. O domínio vence em
+      **29/07/2027**.
+- [ ] Cadastrar o site no **Google Search Console** e no **Bing Webmaster**
+      e enviar o `sitemap.xml`. Verificação pelo DNS no Registro.br, ou
+      pela variável `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`
 - [ ] Ensinar o chatbot em `/painel-mis/suporte` conforme as perguntas chegam
 - [ ] Monitoramento de erro (**Sentry**, plano grátis) — hoje, se quebrar
       de madrugada, você só descobre pelo cliente reclamando
-- [ ] Backup do banco. O Neon no plano grátis guarda histórico curto; um
-      `pg_dump` mensal guardado fora dali custa nada e é a diferença
-      entre um susto e perder o catálogo inteiro.
-- [ ] **Agendar a limpeza de retenção (LGPD)** — uma vez por mês:
+- [x] Monitor de disponibilidade ✅ `.github/workflows/monitor.yml`, a
+      cada 15 min: `/api/health` (banco **e** uma foto) e o domínio sem
+      www. Abre uma issue com rótulo `monitor` quando cai e fecha quando
+      volta. Um UptimeRobot na mesma rota soma alerta por SMS, se quiser.
+- [ ] Backup do banco: o workflow semanal está pronto
+      (`.github/workflows/backup.yml`), **cifrado** porque o repositório
+      é público, e testa a restauração a cada execução. Falta cadastrar
+      os segredos `BACKUP_DATABASE_URL` e `BACKUP_PASSPHRASE` no GitHub
+      (guarde a senha também fora dele).
+- [ ] **Limpeza de retenção (LGPD)**: o workflow mensal está pronto
+      (`.github/workflows/retencao.yml`). Falta o segredo
+      `RETENCAO_DATABASE_URL` no GitHub. Para rodar à mão:
       ```bash
       npm run db:retencao            # só mostra o que apagaria
       node scripts/retencao.mjs --aplicar
@@ -419,7 +448,7 @@ marca). Se o arquivo for PNG em vez de SVG, mude `ARQUIVO_LOGO` no topo de
       perguntas com mais de 12 meses, contatos com mais de 24. **Prazo
       escrito na política sem nada que o cumpra é promessa falsa** — e um
       banco que só cresce descumpre a política do próprio site.
-      Na Vercel dá para automatizar com um *Cron Job*.
+      Com o segredo cadastrado, roda sozinho todo dia 1.
 
 ---
 
@@ -431,7 +460,15 @@ marca). Se o arquivo for PNG em vez de SVG, mude `ARQUIVO_LOGO` no topo de
 - Painel com duas camadas de proteção: middleware **e** checagem em cada
       rota (testado com o middleware desligado)
 - CSP e cabeçalhos de segurança, rate limit nos endpoints que escrevem
-- 2FA opcional (TOTP) no login do admin
+- 2FA opcional (TOTP) no login do admin, com aviso no painel enquanto
+      estiver desligada
+- Next 15.5.29 e React 19 (sai do Next 14, que tinha falhas críticas
+      sem correção); `npm audit` de produção zerado em 10/12/2026
+- Consentimento explícito (caixa obrigatória) no "deixar contato"
+- Medição só com consentimento: banner, GA4, Google Ads e Meta ligam
+      pelas variáveis do `.env.example`; sem elas, nada carrega
+- Migrações versionadas (`prisma/migrations`), conferidas no CI
+- CI no GitHub a cada push: lint, tipos, testes, build e migrações
 - Acessibilidade: sem imagem sem `alt`, sem campo sem rótulo, sem salto
       de título, contraste conferido nos dois temas
-- 116 testes, lint e build de produção passando
+- 191 testes, lint, `tsc` e build passando no CI (conferido em 11/12/2026)

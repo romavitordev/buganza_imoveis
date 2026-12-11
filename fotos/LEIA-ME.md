@@ -8,8 +8,8 @@ fotos/
   MIS-0001-casa-terrea-condominio-ibiti-do-paco/
   MIS-0002-apartamento-mobiliado-trix-home-horto/
   MIS-0003-barracao-200m2-vila-gabriel/
-  MIS-0004-casa-4-vagas-santa-rosalia/          (pausado)
-  MIS-0005-apartamento-fit-campolim/            (pausado)
+  MIS-0004-casa-4-vagas-santa-rosalia/
+  MIS-0005-apartamento-fit-campolim/
   MIS-0006-casa-condominio-aldeia-da-mata/
   MIS-0007-casa-condominio-bosque-sao-bento-campolim/
 ```
@@ -63,12 +63,19 @@ foto exatamente como ela sobe** — não existe edição automática.
 
 ## Onde as fotos vão parar
 
-- **Agora (local):** `public/uploads/`, que é ignorado pelo Git.
-- **Em produção:** Supabase Storage, assim que a conta existir.
+- **Em produção:** Supabase Storage, bucket público `imoveis`.
+- **Sem Supabase configurado (dev):** `public/uploads/`, ignorado pelo Git.
 
-O importador usa o mesmo caminho do painel, então não muda nada quando o
-Supabase entrar — só passa a subir para lá.
+O importador usa o mesmo caminho do painel: com as variáveis da Supabase
+no `.env`, sobe para lá.
 
 As fotos **não entram no Git**: só as pastas vazias ficam versionadas,
 para todo mundo saber onde colocar. Guarde os originais em outro lugar
 (o Drive de vocês já serve).
+
+> ⚠️ **Isso já fez falta.** Em 07/12/2026 o projeto da Supabase estava
+> fora do ar e as 100 fotos quebradas no site. Se ele não puder ser
+> restaurado, a única forma de recolocá-las é rodar o importador de novo
+> **com os originais destas pastas**, que só existem no computador onde
+> a importação de setembro foi feita. Copie-os para um lugar
+> compartilhado. Ver o L.1 do `INFORMACOES-PENDENTES.md`.
