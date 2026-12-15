@@ -3,14 +3,14 @@
 # Marcelo Imóveis — Fase 2: configuração base do servidor Lightsail
 # Ubuntu 24.04 LTS. Rodar como root (sudo), a partir do usuário ubuntu:
 #
-#   sudo NOVO_USUARIO=vitor bash ~/configurar-servidor.sh
+#   sudo NOVO_USUARIO=gestor bash ~/configurar-servidor.sh
 #
 # Idempotente: pode rodar de novo sem estragar nada.
 # NÃO instala PostgreSQL, Redis, Nginx nem o site (isso é a Fase 3/4).
 # =====================================================================
 set -euo pipefail
 
-NOVO_USUARIO="${NOVO_USUARIO:-vitor}"
+NOVO_USUARIO="${NOVO_USUARIO:-gestor}"
 USUARIO_APP="app"
 NODE_MAJOR="22"
 SWAP_GB="2"
