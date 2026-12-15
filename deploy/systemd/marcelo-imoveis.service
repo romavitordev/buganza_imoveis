@@ -1,0 +1,28 @@
+# /etc/systemd/system/marcelo-imoveis.service
+# Uma instância só do Next.js (o ISR e o rate limit em memória dependem
+# disso). As variáveis vêm de /srv/marcelo-imoveis/shared/.env, que o
+# deploy liga dentro de cada release como .env.
+[Unit]
+Description=Marcelo Imóveis (Next.js)
+After=network-online.target postgresql.service redis-server.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=app
+Group=app
+WorkingDirectory=/srv/marcelo-imoveis/current
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=3
+# Proteções básicas: o app só escreve na própria pasta
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/marcelo-imoveis
+
+[Install]
+WantedBy=multi-user.target

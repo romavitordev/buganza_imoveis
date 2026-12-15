@@ -1,6 +1,8 @@
 /**
- * Rate limit com dois backends:
+ * Rate limit com três backends, nesta ordem:
  *
+ *  - Redis local (REDIS_URL, ex.: redis://127.0.0.1:6379) — o do
+ *    servidor próprio na AWS. Durável e sem custo por requisição.
  *  - Upstash Redis (REST) quando UPSTASH_REDIS_REST_URL/TOKEN existem —
  *    DURÁVEL: sobrevive a reinício e vale entre todas as instâncias
  *    serverless (o que a Vercel exige para o limite ser real).
@@ -10,6 +12,8 @@
  * Falha do Redis NUNCA derruba a rota: loga e deixa passar (fail-open) —
  * indisponibilidade não pode virar negação de serviço para visitantes.
  */
+
+import type { Redis } from "ioredis";
 
 export interface RateLimitResult {
   permitido: boolean;
@@ -112,6 +116,78 @@ async function limitarUpstash(
   };
 }
 
+/* ------------------- backend: Redis local (AWS) --------------------- */
+
+let redisPromessa: Promise<Redis> | null = null;
+
+function redisLocal(): Promise<Redis> | null {
+  const url = process.env.REDIS_URL;
+  if (!url) return null;
+  // Import dinâmico: o ioredis só é carregado onde REDIS_URL existe
+  redisPromessa ??= import("ioredis").then((mod) => {
+    // No build do Next o pacote chega como CommonJS embrulhado: a classe
+    // pode vir em .default ou .Redis, dependendo de como foi empacotado.
+    const m = mod as unknown as { Redis?: typeof Redis; default?: typeof Redis | { Redis?: typeof Redis } };
+    const Classe =
+      (typeof m.Redis === "function" && m.Redis) ||
+      (typeof m.default === "function" && m.default) ||
+      (m.default as { Redis?: typeof Redis } | undefined)?.Redis;
+    if (!Classe) throw new Error("ioredis: classe Redis não encontrada");
+    const cliente = new Classe(url, {
+      keyPrefix: "rl:",
+      // Redis fora do ar não pode segurar a requisição do visitante:
+      // falha rápido e o limitar() libera (fail-open)
+      connectTimeout: 2000,
+      commandTimeout: 1500,
+      maxRetriesPerRequest: 1,
+    });
+    // Sem ouvinte, o ioredis despeja um aviso a cada tentativa de
+    // reconexão. Um registro por minuto basta para aparecer no log.
+    let ultimoAviso = 0;
+    cliente.on("error", (e) => {
+      if (Date.now() - ultimoAviso < 60_000) return;
+      ultimoAviso = Date.now();
+      console.error("[ratelimit] Redis:", e.message);
+    });
+    return cliente;
+  });
+  return redisPromessa;
+}
+
+async function limitarRedis(
+  chave: string,
+  max: number,
+  janelaMs: number,
+  redis: Redis
+): Promise<RateLimitResult> {
+  // Mesma lógica do Upstash, numa transação: INCR conta, PEXPIRE NX arma
+  // o TTL só na primeira (Redis >= 7), PTTL informa quanto falta
+  const resposta = await redis
+    .multi()
+    .incr(chave)
+    .pexpire(chave, janelaMs, "NX")
+    .pttl(chave)
+    .exec();
+  if (!resposta) throw new Error("transação do Redis abortada");
+  const erro = resposta.find(([e]) => e)?.[0];
+  if (erro) throw erro;
+  const total = Number(resposta[0][1] ?? 1);
+  const ttlMs = Number(resposta[2][1] ?? janelaMs);
+
+  if (total > max) {
+    return {
+      permitido: false,
+      restantes: 0,
+      liberaEmSegundos: Math.max(1, Math.ceil(ttlMs / 1000)),
+    };
+  }
+  return {
+    permitido: true,
+    restantes: Math.max(0, max - total),
+    liberaEmSegundos: 0,
+  };
+}
+
 /* ----------------------------- API ---------------------------------- */
 
 /**
@@ -123,6 +199,15 @@ export async function limitar(
   max: number,
   janelaMs: number
 ): Promise<RateLimitResult> {
+  const redis = redisLocal();
+  if (redis) {
+    try {
+      return await limitarRedis(chave, max, janelaMs, await redis);
+    } catch (e) {
+      console.error("[ratelimit] Redis indisponível; liberando:", e);
+      return { permitido: true, restantes: 1, liberaEmSegundos: 0 };
+    }
+  }
   const cfg = upstashConfig();
   if (!cfg) return limitarMemoria(chave, max, janelaMs);
   try {
@@ -137,6 +222,15 @@ export async function limitar(
 /** Zera o contador (ex.: login bem-sucedido). Nunca lança. */
 export async function liberar(chave: string): Promise<void> {
   registros.delete(chave);
+  const redis = redisLocal();
+  if (redis) {
+    try {
+      await (await redis).del(chave);
+    } catch (e) {
+      console.error("[ratelimit] falha ao liberar chave:", e);
+    }
+    return;
+  }
   const cfg = upstashConfig();
   if (!cfg) return;
   try {
@@ -151,8 +245,17 @@ export async function liberar(chave: string): Promise<void> {
   }
 }
 
+/**
+ * IP do visitante. `x-real-ip` vem PRIMEIRO porque é o cabeçalho que o
+ * proxy da frente sobrescreve com o IP da conexão (a Vercel faz isso; no
+ * servidor próprio, o Nginx com `proxy_set_header X-Real-IP $remote_addr`).
+ * O primeiro item do `x-forwarded-for` atrás do Nginx vem do próprio
+ * visitante e pode ser forjado — usá-lo antes anularia o limite do login.
+ */
 export function ipDaRequisicao(request: Request): string {
+  const real = request.headers.get("x-real-ip")?.trim();
+  if (real) return real;
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) return forwarded.split(",")[0].trim();
-  return request.headers.get("x-real-ip") ?? "ip-desconhecido";
+  return "ip-desconhecido";
 }

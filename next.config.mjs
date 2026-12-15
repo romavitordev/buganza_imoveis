@@ -10,7 +10,7 @@ const ehDev = process.env.NODE_ENV !== "production";
  *  - script/style inline: Next injeta scripts de hidratação e há JSON-LD
  *    inline (dangerouslySetInnerHTML) → 'unsafe-inline'. Em dev, o HMR do
  *    Next usa eval → 'unsafe-eval' só fora de produção.
- *  - imagens: Supabase (bucket público), picsum (demo), blur em data: URI.
+ *  - imagens: S3 ou Supabase (bucket público), picsum (demo), blur em data: URI.
  *  - iframe: só o mapa do Google no detalhe do imóvel.
  *  - fontes: next/font self-hospeda a Inter → font-src 'self'.
  *  - fetch: o site só chama /api/* ('self').
@@ -29,15 +29,40 @@ const google = [
 ];
 const meta = ["https://connect.facebook.net", "https://www.facebook.com"];
 
+/**
+ * STORAGE DAS FOTOS. O painel envia foto e vídeo DIRETO do navegador
+ * para o storage (URL pré-assinada), então a origem do upload precisa
+ * estar no connect-src — sem ela o navegador bloqueia o PUT.
+ *
+ * Lidas no BUILD: as variáveis S3_* / SUPABASE_URL precisam existir no
+ * ambiente quando `next build` roda.
+ */
+function origem(url) {
+  try {
+    return url ? new URL(url).origin : null;
+  } catch {
+    return null;
+  }
+}
+const s3Bucket = process.env.S3_BUCKET;
+const s3Region = process.env.S3_REGION;
+const s3Publica = origem(process.env.S3_PUBLIC_URL);
+const s3Upload =
+  origem(process.env.S3_ENDPOINT) ??
+  (s3Bucket && s3Region ? `https://${s3Bucket}.s3.${s3Region}.amazonaws.com` : null);
+const origensStorage = [
+  ...new Set([s3Upload, s3Publica, origem(process.env.SUPABASE_URL)].filter(Boolean)),
+];
+
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${ehDev ? " 'unsafe-eval'" : ""} https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://connect.facebook.net`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
-  // Vídeo do imóvel vem do Supabase (https) ou de /uploads local ('self')
+  // Vídeo do imóvel vem do S3/Supabase (https) ou de /uploads local ('self')
   "media-src 'self' blob: https:",
   "font-src 'self'",
-  `connect-src 'self' ${[...google, ...meta].join(" ")}`,
+  `connect-src 'self' ${[...origensStorage, ...google, ...meta].join(" ")}`,
   // Mapa do Google + player do YouTube (domínio nocookie) no detalhe
   "frame-src https://maps.google.com https://www.google.com https://www.youtube-nocookie.com https://www.googletagmanager.com https://td.doubleclick.net",
   "object-src 'none'",
@@ -100,6 +125,9 @@ const nextConfig = {
   ...(workersInstaveis
     ? { experimental: { workerThreads: false, cpus: 1 } }
     : {}),
+  // ioredis carrega módulos nativos do Node em tempo de execução: fica de
+  // fora do bundle do servidor (senão a classe Redis chega quebrada).
+  serverExternalPackages: ["ioredis"],
   images: {
     /**
      * LARGURAS QUE O OTIMIZADOR PODE GERAR.
@@ -121,6 +149,16 @@ const nextConfig = {
     deviceSizes: [640, 828, 1080, 1920],
     imageSizes: [64, 128, 256, 384],
     remotePatterns: [
+      // Fotos no S3 (ou no CloudFront na frente dele), depois da migração
+      ...(s3Publica
+        ? [
+            {
+              protocol: "https",
+              hostname: new URL(s3Publica).hostname,
+              pathname: `${new URL(process.env.S3_PUBLIC_URL).pathname.replace(/\/$/, "")}/properties/**`,
+            },
+          ]
+        : []),
       {
         protocol: "https",
         hostname: "**.supabase.co",

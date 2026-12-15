@@ -34,3 +34,23 @@ describe("limitar (memória)", () => {
     expect(rb.permitido).toBe(true);
   });
 });
+
+describe("ipDaRequisicao", async () => {
+  const { ipDaRequisicao } = await import("@/lib/ratelimit");
+  const req = (h: Record<string, string>) =>
+    new Request("https://exemplo.invalid/", { headers: h });
+
+  it("prefere x-real-ip (o que o Nginx/Vercel sobrescreve)", () => {
+    expect(
+      ipDaRequisicao(req({ "x-real-ip": "200.1.1.1", "x-forwarded-for": "6.6.6.6, 200.1.1.1" }))
+    ).toBe("200.1.1.1");
+  });
+
+  it("sem x-real-ip, usa o primeiro do x-forwarded-for", () => {
+    expect(ipDaRequisicao(req({ "x-forwarded-for": "200.2.2.2, 10.0.0.1" }))).toBe("200.2.2.2");
+  });
+
+  it("sem cabeçalho nenhum", () => {
+    expect(ipDaRequisicao(req({}))).toBe("ip-desconhecido");
+  });
+});

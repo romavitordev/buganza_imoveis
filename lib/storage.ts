@@ -1,20 +1,102 @@
 import { randomUUID } from "crypto";
 import path from "path";
 import { mkdir, writeFile, unlink } from "fs/promises";
+import {
+  DeleteObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 /**
- * Storage de fotos e vídeos dos imóveis.
+ * Storage de fotos e vídeos dos imóveis. Três backends, nesta ordem:
  *
- * Produção: Supabase Storage, bucket público "imoveis", upload server-side
- * com a SERVICE_ROLE_KEY (nunca exposta ao cliente).
+ *  1. AWS S3 (destino da migração para a AWS) — quando S3_BUCKET,
+ *     S3_REGION e S3_PUBLIC_URL existem. Upload direto do navegador por
+ *     URL pré-assinada; leitura pública pelo S3_PUBLIC_URL (o próprio
+ *     bucket ou um CloudFront na frente).
+ *  2. Supabase Storage (produção atual), bucket público "imoveis", com a
+ *     SERVICE_ROLE_KEY (nunca exposta ao cliente).
+ *  3. Desenvolvimento sem nenhum dos dois: fallback para public/uploads,
+ *     com aviso no console. Bloqueado em produção.
  *
- * Desenvolvimento sem Supabase: fallback automático para public/uploads,
- * com aviso claro no console. Esse fallback NÃO funciona em produção na
- * Vercel (filesystem efêmero) — configure o Supabase antes do deploy.
+ * As chaves são as MESMAS nos dois serviços (properties/<id>/<arquivo>):
+ * migrar é copiar os arquivos com o mesmo caminho e trocar o começo da
+ * URL no banco (scripts/migracao/).
+ *
+ * ATENÇÃO: só defina S3_* em produção DEPOIS de copiar os arquivos para
+ * o bucket. A exclusão segue o backend ativo; com S3 ligado e os
+ * arquivos ainda no Supabase, excluir uma foto não apagaria o original.
  */
 
 const BUCKET = "imoveis";
 const LOCAL_PREFIX = "local:";
+
+/* ------------------------------- S3 --------------------------------- */
+
+interface S3Config {
+  bucket: string;
+  region: string;
+  publicUrl: string;
+  endpoint?: string;
+}
+
+function s3Config(): S3Config | null {
+  const bucket = process.env.S3_BUCKET;
+  const region = process.env.S3_REGION;
+  const publicUrl = process.env.S3_PUBLIC_URL;
+  if (!bucket || !region || !publicUrl) return null;
+  return {
+    bucket,
+    region,
+    publicUrl: publicUrl.replace(/\/$/, ""),
+    endpoint: process.env.S3_ENDPOINT || undefined,
+  };
+}
+
+let clienteS3: { chave: string; cliente: S3Client } | null = null;
+
+function s3(config: S3Config): S3Client {
+  const chave = `${config.region}|${config.endpoint ?? ""}`;
+  if (!clienteS3 || clienteS3.chave !== chave) {
+    clienteS3 = {
+      chave,
+      cliente: new S3Client({
+        region: config.region,
+        // S3_ENDPOINT só para S3 compatível (MinIO em teste local)
+        ...(config.endpoint
+          ? { endpoint: config.endpoint, forcePathStyle: true }
+          : {}),
+        // Credenciais: AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY (cadeia
+        // padrão do SDK). Use um usuário IAM restrito a este bucket.
+        //
+        // Sem isto o SDK põe checksum CRC32 na URL pré-assinada, calculado
+        // sobre um corpo vazio — e o PUT do navegador com o arquivo de
+        // verdade é recusado pelo S3.
+        requestChecksumCalculation: "WHEN_REQUIRED",
+        responseChecksumValidation: "WHEN_REQUIRED",
+      }),
+    };
+  }
+  return clienteS3.cliente;
+}
+
+/** Origem (https://host) para onde o navegador envia o PUT pré-assinado. */
+export function origemUploadS3(): string | null {
+  const config = s3Config();
+  if (!config) return null;
+  if (config.endpoint) return new URL(config.endpoint).origin;
+  return `https://${config.bucket}.s3.${config.region}.amazonaws.com`;
+}
+
+/** Qual backend está ativo (para health check e logs). */
+export function backendDeStorage(): "s3" | "supabase" | "local" {
+  if (s3Config()) return "s3";
+  if (supabaseConfig()) return "supabase";
+  return "local";
+}
+
+/* ----------------------------- Supabase ----------------------------- */
 
 function supabaseConfig(): { url: string; serviceKey: string } | null {
   const url = process.env.SUPABASE_URL;
@@ -50,9 +132,9 @@ function avisarFallbackLocal() {
   if (avisoFallbackDado) return;
   avisoFallbackDado = true;
   console.warn(
-    "\n⚠️  [storage] SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY não definidas." +
-      "\n   Usando fallback local em public/uploads — isso NÃO funciona em produção na Vercel." +
-      "\n   Configure o Supabase Storage antes do deploy.\n"
+    "\n⚠️  [storage] Nem S3_* nem SUPABASE_* definidas." +
+      "\n   Usando fallback local em public/uploads (só desenvolvimento)." +
+      "\n   Configure o S3 (ou o Supabase) antes do deploy.\n"
   );
 }
 
@@ -85,12 +167,14 @@ export function chaveNovoVideo(
   )}`;
 }
 
-/** URL pública de uma chave no bucket (exige Supabase configurado). */
+/** URL pública de uma chave no storage ativo (S3 ou Supabase). */
 export function urlPublicaDaChave(storageKey: string): string {
+  const s3c = s3Config();
+  if (s3c) return `${s3c.publicUrl}/${storageKey}`;
   const config = supabaseConfig();
   if (!config) {
     throw new Error(
-      "Storage não configurado: defina SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY."
+      "Storage não configurado: defina S3_BUCKET/S3_REGION/S3_PUBLIC_URL (ou SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY)."
     );
   }
   return `${config.url}/storage/v1/object/public/${BUCKET}/${storageKey}`;
@@ -103,14 +187,45 @@ export interface SignedUpload {
   publicUrl: string;
 }
 
+/** Validade da URL pré-assinada do S3. */
+const VALIDADE_UPLOAD_S = 10 * 60;
+
 /**
- * Cria uma URL assinada de upload direto (navegador → Supabase), evitando
- * o limite de 4,5 MB de body das funções da Vercel. Retorna null quando o
- * Supabase não está configurado (dev usa o fallback multipart local).
+ * Cria uma URL assinada de upload direto (navegador → S3 ou Supabase): o
+ * arquivo não passa pelo servidor do site. Retorna null quando nenhum
+ * storage remoto está configurado (dev usa o fallback multipart local).
+ *
+ * No S3, o tipo e o tamanho entram na assinatura: o navegador só
+ * consegue enviar exatamente o arquivo que a rota validou.
  */
 export async function criarUploadAssinado(
-  storageKey: string
+  storageKey: string,
+  arquivo?: { contentType?: string; tamanho?: number }
 ): Promise<SignedUpload | null> {
+  const s3c = s3Config();
+  if (s3c) {
+    const uploadUrl = await getSignedUrl(
+      s3(s3c),
+      new PutObjectCommand({
+        Bucket: s3c.bucket,
+        Key: storageKey,
+        ContentType: arquivo?.contentType,
+        ContentLength: arquivo?.tamanho,
+      }),
+      {
+        expiresIn: VALIDADE_UPLOAD_S,
+        // Sem isto o SDK deixa o Content-Type fora da assinatura (o
+        // Content-Length já entra por padrão)
+        signableHeaders: new Set(["content-type"]),
+      }
+    );
+    return {
+      uploadUrl,
+      storageKey,
+      publicUrl: `${s3c.publicUrl}/${storageKey}`,
+    };
+  }
+
   const config = supabaseConfig();
   if (!config) return null;
 
@@ -168,12 +283,27 @@ async function uploadArquivo(
 ): Promise<UploadResult> {
   const buffer = Buffer.from(await file.arrayBuffer());
 
+  const s3c = s3Config();
+  if (s3c) {
+    await s3(s3c).send(
+      new PutObjectCommand({
+        Bucket: s3c.bucket,
+        Key: key,
+        Body: buffer,
+        ContentType: file.type || "application/octet-stream",
+        // Chave tem UUID: o arquivo nunca muda, pode ficar em cache
+        CacheControl: "public, max-age=31536000, immutable",
+      })
+    );
+    return { url: `${s3c.publicUrl}/${key}`, storageKey: key };
+  }
+
   const config = supabaseConfig();
 
   if (!config) {
     if (process.env.NODE_ENV === "production") {
       throw new Error(
-        "Storage não configurado: defina SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY."
+        "Storage não configurado: defina S3_BUCKET/S3_REGION/S3_PUBLIC_URL (ou SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY)."
       );
     }
     avisarFallbackLocal();
@@ -228,7 +358,7 @@ async function uploadSupabase(
   };
 }
 
-/** Remove uma foto do storage (Supabase ou fallback local). Não lança em caso de arquivo já ausente. */
+/** Remove uma foto do storage (S3, Supabase ou fallback local). Não lança em caso de arquivo já ausente. */
 export async function deletePropertyPhoto(storageKey: string): Promise<void> {
   // Fotos do seed não têm arquivo real no storage
   if (storageKey.startsWith("seed/")) return;
@@ -240,6 +370,19 @@ export async function deletePropertyPhoto(storageKey: string): Promise<void> {
       await unlink(filePath);
     } catch {
       // arquivo já não existe — ok
+    }
+    return;
+  }
+
+  const s3c = s3Config();
+  if (s3c) {
+    try {
+      // S3 responde 204 mesmo se a chave já não existir
+      await s3(s3c).send(
+        new DeleteObjectCommand({ Bucket: s3c.bucket, Key: storageKey })
+      );
+    } catch (e) {
+      console.error(`[storage] Falha ao excluir ${storageKey} do S3:`, e);
     }
     return;
   }
