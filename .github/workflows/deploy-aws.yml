@@ -1,0 +1,48 @@
+# Deploy no servidor AWS Lightsail (só manual por enquanto).
+#
+# Fica DESLIGADO até a variável do repositório DEPLOY_AWS_ATIVO valer
+# "sim" (Settings → Secrets and variables → Actions → Variables). Assim
+# este arquivo pode entrar no main antes de o servidor existir.
+#
+# Segredos:
+#   DEPLOY_SSH_HOST         IP fixo do Lightsail
+#   DEPLOY_SSH_KEY          chave privada do usuário "deploy"
+#   DEPLOY_SSH_KNOWN_HOSTS  saída de: ssh-keyscan -t ed25519 <IP>
+#
+# A chave do usuário "deploy" no servidor só consegue rodar o
+# deploy.sh (command= no authorized_keys, ver DEPLOY-AWS.md): mesmo que
+# vaze, não abre um terminal no servidor.
+name: Deploy AWS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-aws
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.DEPLOY_AWS_ATIVO == 'sim' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Chave SSH
+        env:
+          CHAVE: ${{ secrets.DEPLOY_SSH_KEY }}
+          CONHECIDOS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$CHAVE" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$CONHECIDOS" > ~/.ssh/known_hosts
+
+      - name: Publicar ${{ github.sha }}
+        env:
+          HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+        run: |
+          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "deploy@$HOST" "${{ github.sha }}"

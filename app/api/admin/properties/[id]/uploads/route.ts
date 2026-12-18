@@ -121,9 +121,12 @@ export async function POST(request: Request, { params: rotaParams }: Params) {
       : chaveNovoVideo(property.id, arquivo);
 
   try {
-    const assinado = await criarUploadAssinado(storageKey);
+    const assinado = await criarUploadAssinado(storageKey, {
+      contentType,
+      tamanho,
+    });
     if (!assinado) {
-      // Dev sem Supabase → cliente cai para o upload multipart local
+      // Dev sem S3 nem Supabase → cliente cai para o upload multipart local
       return NextResponse.json({ fallback: true });
     }
     return NextResponse.json(assinado);
