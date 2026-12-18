@@ -2,7 +2,7 @@
 # GitHub Actions, que deixam de alcançar o banco quando ele vira local.
 # Horários em America/Sao_Paulo (o servidor é configurado nesse fuso).
 SHELL=/bin/bash
-PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
 
 # Backup diário do banco às 3h, guardado 14 dias e copiado para o S3
 0 3 * * * app /usr/local/bin/marcelo-imoveis-backup >> /srv/marcelo-imoveis/logs/backup.log 2>&1

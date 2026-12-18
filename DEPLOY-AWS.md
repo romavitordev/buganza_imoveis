@@ -14,7 +14,7 @@ Resumo do servidor:
 | Site (Next.js, 1 instância) | serviço `marcelo-imoveis` (systemd), porta 3000 só local |
 | Banco | PostgreSQL 17 local |
 | Limite de tentativas | Redis local (`REDIS_URL`) |
-| Fotos e vídeos | bucket S3 em `sa-east-1` (`S3_*`) |
+| Fotos e vídeos | bucket S3 na região do servidor, hoje Ohio (`us-east-2`) (`S3_*`) |
 | HTTPS | Nginx + Let's Encrypt (certbot) |
 | E-mail | Resend, como hoje |
 | Backup do banco | cron diário no servidor (substitui `backup.yml`) |
@@ -33,7 +33,17 @@ Arquivos em `deploy/`:
 
 ## 1. Bucket S3 das fotos
 
-1. Console da AWS → região **São Paulo (sa-east-1)** → S3 → Create bucket.
+Use a **mesma região do servidor**. O servidor do Marcelo Imóveis ficou
+em **Ohio (`us-east-2`)**, então os dois buckets e os endereços abaixo
+usam `us-east-2`. Com o site, as fotos e o backup na mesma região, não há
+cobrança de tráfego entre regiões.
+
+0. Antes de tudo: S3 → **Block Public Access settings for this account**.
+   Se as quatro opções estiverem marcadas no nível da conta, a política
+   pública do passo 4 é recusada. Desmarque ali só as duas de "bucket
+   policies", como no passo 3. Se a conta ainda estiver em verificação,
+   a AWS pode recusar a política mesmo assim: espere a verificação terminar.
+1. Console da AWS → região **US East (Ohio) – us-east-2** → S3 → Create bucket.
    Nome sugerido: `marcelo-imoveis-fotos`.
 2. **Object Ownership**: ACLs disabled.
 3. **Block Public Access**: desmarque só "Block public access … through
@@ -87,24 +97,53 @@ Arquivos em `deploy/`:
    }
    ```
 
-   Para o backup do banco ir também para o S3, crie um **segundo bucket,
-   privado** (ex.: `marcelo-imoveis-backups`, com Block Public Access
-   todo marcado) e acrescente `s3:PutObject` em
-   `arn:aws:s3:::marcelo-imoveis-backups/banco/*`.
+7. **Bucket de backup do banco**, privado: Create bucket na mesma região
+   (`us-east-2`), nome `marcelo-imoveis-backups`, com Block Public Access
+   **todo marcado** e sem política de bucket. Acrescente ao usuário IAM:
 
-`S3_PUBLIC_URL` fica `https://marcelo-imoveis-fotos.s3.sa-east-1.amazonaws.com`.
+   ```json
+   {
+     "Effect": "Allow",
+     "Action": "s3:PutObject",
+     "Resource": "arn:aws:s3:::marcelo-imoveis-backups/banco/*"
+   }
+   ```
+
+   (é um terceiro item da lista `Statement` da política do passo 6). Com
+   isso o site não consegue ler nem apagar backups, só gravar novos.
+   Opcional: em Management → Lifecycle rules, apague `banco/` com mais de
+   90 dias, para o custo não crescer.
+
+`S3_PUBLIC_URL` fica `https://marcelo-imoveis-fotos.s3.us-east-2.amazonaws.com`.
+
+Para conferir sem o console, do seu computador ou do servidor, com a
+chave do usuário IAM:
+
+```bash
+echo ok > teste.txt
+aws s3 cp teste.txt s3://marcelo-imoveis-fotos/properties/teste.txt --region us-east-2
+curl -sI https://marcelo-imoveis-fotos.s3.us-east-2.amazonaws.com/properties/teste.txt | head -1   # → 200
+aws s3 rm s3://marcelo-imoveis-fotos/properties/teste.txt --region us-east-2
+aws s3 cp teste.txt s3://marcelo-imoveis-backups/banco/teste.txt --region us-east-2   # → ok
+aws s3 ls s3://marcelo-imoveis-backups/banco/ --region us-east-2                      # → AccessDenied (esperado)
+```
+
+O teste do backup deixa um `banco/teste.txt` que o usuário do site não
+consegue apagar. Apague pelo console, logado com a sua conta.
 
 ## 2. Servidor
 
-Crie a instância como no guia da Fase 2 (Ubuntu 24.04, 4 GB, São Paulo,
-IP fixo, firewall 22/80/443) e rode `deploy/configurar-servidor.sh`.
+Crie a instância como no guia da Fase 2 (Ubuntu 24.04, IP fixo, firewall
+22/80/443; o Marcelo Imóveis ficou em Ohio) e rode `deploy/configurar-servidor.sh`.
 Depois, logado com o seu usuário:
 
 ```bash
 # PostgreSQL 17 (repositório oficial), Redis, Nginx, certbot
 sudo apt install -y postgresql-common
 sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-sudo apt install -y postgresql-17 redis-server nginx certbot python3-certbot-nginx git awscli
+sudo apt install -y postgresql-17 redis-server nginx certbot python3-certbot-nginx git
+# O Ubuntu 24.04 não traz mais o awscli pelo apt; ele vem pelo snap:
+sudo snap install aws-cli --classic
 
 # Redis só local (já é o padrão do Ubuntu) e com senha não é preciso:
 redis-cli ping        # → PONG
@@ -126,8 +165,8 @@ DATABASE_URL="postgresql://imoveis:SENHA@127.0.0.1:5432/imoveis"
 DIRECT_URL="postgresql://imoveis:SENHA@127.0.0.1:5432/imoveis"
 REDIS_URL="redis://127.0.0.1:6379"
 S3_BUCKET="marcelo-imoveis-fotos"
-S3_REGION="sa-east-1"
-S3_PUBLIC_URL="https://marcelo-imoveis-fotos.s3.sa-east-1.amazonaws.com"
+S3_REGION="us-east-2"
+S3_PUBLIC_URL="https://marcelo-imoveis-fotos.s3.us-east-2.amazonaws.com"
 AWS_ACCESS_KEY_ID="..."
 AWS_SECRET_ACCESS_KEY="..."
 BACKUP_S3_BUCKET="marcelo-imoveis-backups"
@@ -204,7 +243,16 @@ Na ordem, com o site antigo ainda no ar:
 
 1. **Banco**: restaure o backup do Neon no Postgres novo
    (`pg_restore --no-owner -d "postgresql://imoveis:SENHA@127.0.0.1/imoveis" banco.dump`).
-2. **Fotos para o S3**, a partir da pasta do backup (`baixar-midia.mjs`):
+2. **Fotos para o S3**, a partir da pasta do backup (`baixar-midia.mjs`).
+   Se as fotos vieram de um **ZIP do Supabase**, deixe-as em
+   `midia/properties/<id>/<arquivo>` dentro da pasta do backup e gere o
+   manifesto antes (só lê os arquivos):
+
+   ```bash
+   node scripts/migracao/gerar-manifesto-zip.mjs ../backup-marcelo-imoveis
+   ```
+
+   Depois, o ensaio e o envio:
 
    ```bash
    node --env-file=.env.aws.local scripts/migracao/subir-midia-s3.mjs ../backup-marcelo-imoveis            # ensaio
@@ -219,7 +267,10 @@ Na ordem, com o site antigo ainda no ar:
    node --env-file=.env.aws.local scripts/migracao/reescrever-urls.mjs ../backup-marcelo-imoveis --aplicar
    ```
 
-   `.env.aws.local` tem `DATABASE_URL` do banco **novo** e as `S3_*`.
+   `.env.aws.local` tem `DATABASE_URL` do banco **novo** e as `S3_*`
+   (`S3_REGION="us-east-2"`), mais `AWS_ACCESS_KEY_ID` e
+   `AWS_SECRET_ACCESS_KEY` do usuário IAM. Ele fica na pasta do
+   repositório, e o `.gitignore` (`.env*.local`) já o deixa fora dos commits.
    Rode pelo túnel SSH (`ssh -L 5433:127.0.0.1:5432 ...`) ou no servidor.
 4. Preencha `S3_*` e `REDIS_URL` no `shared/.env` e faça um deploy (as
    variáveis entram no build).
